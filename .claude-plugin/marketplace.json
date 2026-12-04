@@ -1,0 +1,20 @@
+{
+  "name": "cos-kit",
+  "description": "Chief-of-staff toolkit: agent-facing CLIs paired with skills for personal productivity surfaces",
+  "owner": {
+    "name": "Jesse Vincent",
+    "email": "jesse@fsck.com"
+  },
+  "plugins": [
+    {
+      "name": "cos-kit",
+      "description": "Agent-facing CLIs paired with skills for Obsidian vault work and Gmail/Google Calendar",
+      "version": "0.1.0",
+      "source": "./",
+      "author": {
+        "name": "Jesse Vincent",
+        "email": "jesse@fsck.com"
+      }
+    }
+  ]
+}

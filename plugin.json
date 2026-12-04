@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cos-kit",
+  "version": "0.1.0",
+  "description": "Chief-of-staff toolkit: agent-facing CLIs paired with skills for personal productivity surfaces (Obsidian vault, Gmail and Google Calendar)",
+  "author": {
+    "name": "Jesse Vincent",
+    "email": "jesse@fsck.com"
+  },
+  "homepage": "https://github.com/obra/cos-kit",
+  "repository": "https://github.com/obra/cos-kit",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "cli",
+    "obsidian",
+    "gmail",
+    "calendar",
+    "chief-of-staff",
+    "productivity"
+  ]
+}

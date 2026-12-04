@@ -1,0 +1,8 @@
+# cos-kit manifest — <repo-relative-path> [macos|linux]
+# Deploy destination mirrors the path under $HOME.
+#
+# merge-children symlinks each child of .agents/skills into
+# $HOME/.agents/skills individually, so the kit's skills are picked up by
+# agents that read the cross-agent skills directory, and unmanaged
+# siblings are left alone.
+merge-children  .agents/skills
