@@ -326,3 +326,59 @@ func TestDispatchVerbValueFlagsAndUnknownFlagRejection(t *testing.T) {
 		t.Errorf("usage error should name the unknown flag, got %q", errb2.String())
 	}
 }
+
+func TestGateWordingIsPerTool(t *testing.T) {
+	tool := &Tool{
+		Name:  "cos-test",
+		About: "test",
+		// a non-vault tool must not print vault vocabulary in the gate
+		MutatingAbout: "modifies mail",
+		Resources: []*Resource{{Name: "mail", Verbs: []*Verb{
+			{Name: "send", Class: MachineVerb, Mutating: true, Run: func(*RunContext, []string) error { return nil }},
+		}}},
+	}
+	var out strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "mail", "send")
+	if exit != ExitError {
+		t.Fatalf("exit %d", exit)
+	}
+	if !strings.Contains(out.String(), "modifies mail") || strings.Contains(out.String(), "vault") {
+		t.Errorf("gate message must use the tool's own wording, got %q", out.String())
+	}
+}
+
+func TestUsageRendersToolGlobalFlags(t *testing.T) {
+	tool := &Tool{
+		Name:        "cos-test",
+		About:       "test",
+		GlobalFlags: []FlagSpec{{Name: "--profile", TakesValue: true}},
+		Resources: []*Resource{{Name: "mail", Verbs: []*Verb{
+			{Name: "list", Class: MachineVerb, Run: func(*RunContext, []string) error { return nil }},
+		}}},
+	}
+	_, stderr, _ := runToolArgs(tool, "bogus")
+	if !strings.Contains(stderr, "--profile") {
+		t.Errorf("usage must list tool global flags, got %q", stderr)
+	}
+}
+
+func TestVerbArityEnforced(t *testing.T) {
+	tool := &Tool{
+		Name:  "cos-test",
+		About: "test",
+		Resources: []*Resource{{Name: "mail", Verbs: []*Verb{
+			{Name: "read", Class: MachineVerb, MinArgs: 1, MaxArgs: 1, Run: func(*RunContext, []string) error { return nil }},
+		}}},
+	}
+	var out, errb strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &errb}, "mail", "read")
+	if exit != ExitUsage || !strings.Contains(errb.String(), "needs 1 argument") {
+		t.Errorf("too few args must be a usage error on stderr, exit %d err %q", exit, errb.String())
+	}
+	out.Reset()
+	errb.Reset()
+	exit = tool.Run(&RunIO{Stdout: &out, Stderr: &errb}, "mail", "read", "a", "b")
+	if exit != ExitUsage || !strings.Contains(errb.String(), "takes 1 argument") {
+		t.Errorf("too many args must be a usage error, exit %d err %q", exit, errb.String())
+	}
+}

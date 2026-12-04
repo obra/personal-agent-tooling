@@ -91,3 +91,8 @@ func NewErrorEnvelope(command string, e *CLIError) *ErrorEnvelope {
 		},
 	}
 }
+
+// UsageError builds the standard usage error (exit 2).
+func UsageError(msg string) *CLIError {
+	return &CLIError{Code: "usage", ExitCode: ExitUsage, Message: msg}
+}
