@@ -62,7 +62,7 @@ Read it before the first mail or calendar operation on a machine. If it is missi
 
 ## Auth and connecting
 
-The Google OAuth connect is a one-time, interactive human step: `cos-gwork auth login` prints the exact `gog auth add <account> --services gmail,calendar [--client NAME] [--readonly]` command to run in a terminal rather than hanging. `cos-gwork auth status` is the read-only probe: it lists whether the profile's account is stored, truthfully, exiting 3 (`auth_required`) when it is not.
+The Google OAuth connect is a one-time, interactive human step: `cos-gwork auth login` prints the exact `gog auth add <account> --services gmail,calendar [--client NAME] [--readonly]` command to run in a terminal rather than hanging. For agent-driven setup where the human only clicks, gog also offers a split remote flow — `--remote --step 1` prints the consent URL, the human consents and pastes back the dead-127.0.0.1 callback URL that follows, and `--step 2 --auth-url` exchanges it; the exchange state lives ~10 minutes. Use it only with an explicit go, and record in the local doc which way this machine connected. `cos-gwork auth status` is the read-only probe: it lists whether the profile's account is stored, truthfully, exiting 3 (`auth_required`) when it is not.
 
 Never perform the OAuth dance on the user's behalf without an explicit go, never ask for tokens in chat, never hand-edit gog's credential files or keyring, and never print credentials.
 
