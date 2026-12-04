@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/obra/cos-kit/internal/coscore"
+	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
 // runCLI runs the cos-vault tool in-process against a fixture vault and a

@@ -5,7 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/obra/cos-kit/internal/coscore"
+	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
 // runDoctor checks the vault's health: config, vault dir, local facts doc,

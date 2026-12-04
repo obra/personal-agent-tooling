@@ -1,5 +1,5 @@
 // Package coscore implements the uniform CLI contract shared by every
-// cos-kit tool: the JSON envelope/payload split, exit codes, error shapes,
+// cos CLI tool: the JSON envelope/payload split, exit codes, error shapes,
 // output formats, the config layer, and doctor rendering.
 package coscore
 

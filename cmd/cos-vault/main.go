@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	vault "github.com/obra/cos-kit/internal/vault"
+	vault "github.com/obra/personal-agent-tooling/internal/vault"
 )
 
 func main() {

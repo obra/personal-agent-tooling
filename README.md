@@ -1,6 +1,6 @@
-# cos-kit
+# personal-agent-tooling
 
-Chief-of-staff toolkit: a bundle of **(CLI, skill) pairs** that give any agent
+Personal agent tooling: a bundle of **(CLI, skill) pairs** that give any agent
 uniform, authenticated, low-ceremony access to the owner's productivity
 surfaces. Each module is two things that ship together:
 
@@ -87,18 +87,18 @@ placeholder values, never real data.
 The repo doubles as its own marketplace:
 
 ```
-claude plugin marketplace add https://github.com/obra/cos-kit
-claude plugin install cos-kit@cos-kit
+claude plugin marketplace add https://github.com/obra/personal-agent-tooling
+claude plugin install personal-agent-tooling@personal-agent-tooling
 ```
 
 For local development, load the checkout directly with
-`claude --plugin-dir /path/to/cos-kit`.
+`claude --plugin-dir /path/to/personal-agent-tooling`.
 
 ### evener
 
 ```
-evener plugin marketplace add https://github.com/obra/cos-kit
-evener plugin install cos-kit@cos-kit
+evener plugin marketplace add https://github.com/obra/personal-agent-tooling
+evener plugin install personal-agent-tooling@personal-agent-tooling
 ```
 
 The plugin manifest (`.claude-plugin/plugin.json`) and skill layout
@@ -122,7 +122,7 @@ where homedir-manager provisions the home directory, the kit's skills land in
 ## Layout
 
 ```
-cos-kit/
+personal-agent-tooling/
 ├── .claude-plugin/          # plugin.json + marketplace.json (Claude Code + evener)
 ├── plugin.json              # agent-plugins.org root manifest
 ├── .agents/skills/          # symlinks to skills/ (homedir-manager merge-children)

@@ -3,6 +3,3 @@
 /cos-gwork
 *.test
 /coverage.out
-
-# Local-only machine facts; never commit personal data
-/local-docs/*-LOCAL.local.md

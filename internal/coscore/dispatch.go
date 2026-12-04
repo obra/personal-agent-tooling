@@ -50,7 +50,7 @@ type Resource struct {
 	Verbs []*Verb
 }
 
-// Tool is one cos-kit CLI. Auth, if set, carries the auth lifecycle verbs
+// Tool is one cos CLI. Auth, if set, carries the auth lifecycle verbs
 // (status|login|logout); doctor, if set, returns the tool's health checks.
 type Tool struct {
 	Name   string

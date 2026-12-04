@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "cos-kit",
+  "name": "personal-agent-tooling",
   "version": "0.1.0",
-  "description": "Chief-of-staff toolkit: agent-facing CLIs paired with skills for personal productivity surfaces (Obsidian vault, Gmail and Google Calendar)",
+  "description": "Agent-facing personal-productivity CLIs paired with skills: Obsidian vault, Gmail and Google Calendar, with the uniform cos CLI contract",
   "author": {
     "name": "Jesse Vincent",
     "email": "jesse@fsck.com"
   },
-  "homepage": "https://github.com/obra/cos-kit",
-  "repository": "https://github.com/obra/cos-kit",
+  "homepage": "https://github.com/obra/personal-agent-tooling",
+  "repository": "https://github.com/obra/personal-agent-tooling",
   "license": "MIT",
   "keywords": [
     "skills",

@@ -1,4 +1,4 @@
-# cos-kit manifest — <repo-relative-path> [macos|linux]
+# personal-agent-tooling manifest — <repo-relative-path> [macos|linux]
 # Deploy destination mirrors the path under $HOME.
 #
 # merge-children symlinks each child of .agents/skills into

@@ -1,4 +1,4 @@
-# AGENTS.md — working on cos-kit
+# AGENTS.md — working on personal-agent-tooling
 
 ## What this repo is
 

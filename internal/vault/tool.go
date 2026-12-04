@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/obra/cos-kit/internal/coscore"
+	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
 // NewTool wires the cos-vault CLI. Mutating verbs are gated by the
