@@ -31,12 +31,16 @@ const (
 // the envelope carries meta.output_file (~64 KiB per the contract).
 const SpillThreshold = 64 * 1024
 
-// Verb is one action of one resource.
+// Verb is one action of one resource. Mutating verbs are gated by the
+// dispatcher: they refuse to run without --yes or --dry-run. Flags declares
+// the verb's own flags; any other --flag on the verb's args is a usage error.
 type Verb struct {
-	Name  string
-	Class VerbClass
-	About string
-	Run   func(rc *RunContext, args []string) error
+	Name     string
+	Class    VerbClass
+	About    string
+	Mutating bool
+	Flags    []FlagSpec
+	Run      func(rc *RunContext, args []string) error
 }
 
 // Resource is one noun of the tool grammar.
@@ -49,18 +53,32 @@ type Resource struct {
 // Tool is one cos-kit CLI. Auth, if set, carries the auth lifecycle verbs
 // (status|login|logout); doctor, if set, returns the tool's health checks.
 type Tool struct {
-	Name      string
-	About     string
-	Auth      *Resource
-	Doctor    func(rc *RunContext) ([]Check, error)
-	Config    *Config
-	Resources []*Resource
+	Name   string
+	About  string
+	Auth   *Resource
+	Doctor func(rc *RunContext) ([]Check, error)
+	Config *Config
+	// Commands are tool-specific bare subcommands (like `cos-vault sync`),
+	// dispatched before resources and listed in usage.
+	Commands []*Verb
+	// GlobalFlags are tool-specific flags (like `--vault <path>`) that may
+	// appear anywhere on the command line; the dispatcher collects them so
+	// resource names never collide with them.
+	GlobalFlags []FlagSpec
+	Resources   []*Resource
 }
 
-// RunIO carries the output streams; nil falls back to the process streams.
+// FlagSpec declares one flag: its name and whether it takes a value.
+type FlagSpec struct {
+	Name       string
+	TakesValue bool
+}
+
+// RunIO carries the process streams; nil fields fall back to the real ones.
 type RunIO struct {
 	Stdout io.Writer
 	Stderr io.Writer
+	Stdin  io.Reader
 }
 
 // RunContext is what a verb sees: streams, resolved format, global flags,
@@ -70,22 +88,56 @@ type RunContext struct {
 	Config  *Config
 	Stdout  io.Writer
 	Stderr  io.Writer
+	Stdin   io.Reader
 	Format  Format
 	Command string
 	Account string
 	Yes     bool
 	DryRun  bool
 	Args    []string
+
+	toolFlags map[string]string
+	verbFlags map[string][]string
+}
+
+// ToolFlag returns the value a tool-declared global flag was given, "" when
+// absent.
+func (rc *RunContext) ToolFlag(name string) string {
+	return rc.toolFlags[name]
+}
+
+// FlagOnce returns the last value given for a declared verb flag, "" when
+// absent.
+func (rc *RunContext) FlagOnce(name string) string {
+	vs := rc.verbFlags[name]
+	if len(vs) == 0 {
+		return ""
+	}
+	return vs[len(vs)-1]
+}
+
+// FlagAll returns every value given for a declared verb flag.
+func (rc *RunContext) FlagAll(name string) []string {
+	return rc.verbFlags[name]
+}
+
+// HasFlag reports whether a declared verb flag was given.
+func (rc *RunContext) HasFlag(name string) bool {
+	return len(rc.verbFlags[name]) > 0
 }
 
 // Tool.Run is the dispatcher: it parses global flags, routes lifecycle
 // subcommands, and runs resource verbs, translating errors into the
 // contract's exit codes and output shapes. It returns the exit code.
 func (t *Tool) Run(rio *RunIO, argv ...string) int {
+	if rio == nil {
+		rio = &RunIO{}
+	}
 	rc := &RunContext{
 		Tool:   t,
 		Stdout: rio.Stdout,
 		Stderr: rio.Stderr,
+		Stdin:  rio.Stdin,
 		Format: -1, // unset: resolved per verb
 	}
 	if rc.Stdout == nil {
@@ -93,6 +145,9 @@ func (t *Tool) Run(rio *RunIO, argv ...string) int {
 	}
 	if rc.Stderr == nil {
 		rc.Stderr = os.Stderr
+	}
+	if rc.Stdin == nil {
+		rc.Stdin = os.Stdin
 	}
 
 	rest, ferr := splitGlobals(rc, argv)
@@ -128,6 +183,11 @@ func (t *Tool) Run(rio *RunIO, argv ...string) int {
 	if head == "auth" && t.Auth != nil {
 		return t.runResource(rc, t.Auth, "auth", args)
 	}
+	for _, cmd := range t.Commands {
+		if cmd.Name == head {
+			return t.runVerb(rc, cmd, t.Name+" "+head, args)
+		}
+	}
 	for _, res := range t.Resources {
 		if res.Name == head {
 			return t.runResource(rc, res, head, args)
@@ -137,46 +197,90 @@ func (t *Tool) Run(rio *RunIO, argv ...string) int {
 	return ExitUsage
 }
 
-// splitGlobals pulls the contract's global flags out of argv wherever they
-// appear and returns the remaining args. TTY detection never switches format.
+// splitGlobals pulls the contract's global flags and the tool's declared
+// globals out of argv wherever they appear, and returns the remaining args.
+// Unknown tokens pass through to the verb layer, which rejects unknown flags.
+// TTY detection never switches format.
 func splitGlobals(rc *RunContext, argv []string) ([]string, *CLIError) {
-	var rest []string
-	i := 0
-	for i < len(argv) {
-		a := argv[i]
-		switch {
-		case a == "--json":
+	specs := append([]FlagSpec{
+		{Name: "--json"}, {Name: "--yes"}, {Name: "--dry-run"},
+		{Name: "--format", TakesValue: true}, {Name: "--account", TakesValue: true},
+	}, rc.Tool.GlobalFlags...)
+	if rc.toolFlags == nil {
+		rc.toolFlags = map[string]string{}
+	}
+	// Unknown tokens stay in rest, in their original positions: they are
+	// verb flags or names the later layers own.
+	rest, flags, _, uerr := splitArgs(argv, specs)
+	if uerr != nil {
+		return nil, uerr
+	}
+	for name, vs := range flags {
+		switch name {
+		case "--json":
 			rc.Format = FormatJSON
-		case a == "--format":
-			if i+1 >= len(argv) {
-				return nil, &CLIError{Code: "usage", ExitCode: ExitUsage, Message: "--format needs a value"}
-			}
-			i++
-			switch argv[i] {
+		case "--yes":
+			rc.Yes = true
+		case "--dry-run":
+			rc.DryRun = true
+		case "--format":
+			switch vs[0] {
 			case "json":
 				rc.Format = FormatJSON
 			case "text":
 				rc.Format = FormatText
 			default:
 				return nil, &CLIError{Code: "usage", ExitCode: ExitUsage,
-					Message: fmt.Sprintf("unknown --format %q", argv[i]), Hint: "--format json|text"}
+					Message: fmt.Sprintf("unknown --format %q", vs[0]), Hint: "--format json|text"}
 			}
-		case a == "--account":
-			if i+1 >= len(argv) {
-				return nil, &CLIError{Code: "usage", ExitCode: ExitUsage, Message: "--account needs a value"}
-			}
-			i++
-			rc.Account = argv[i]
-		case a == "--yes":
-			rc.Yes = true
-		case a == "--dry-run":
-			rc.DryRun = true
+		case "--account":
+			rc.Account = vs[0]
 		default:
-			rest = append(rest, a)
+			rc.toolFlags[name] = vs[0]
 		}
-		i++
 	}
 	return rest, nil
+}
+
+// splitArgs walks args once, consuming declared flags (inline --name=value,
+// value flags eating the next token, boolean flags) and leaving every other
+// token in rest in its original order. Tokens that look like undeclared
+// --flags are also listed in unknown so verb dispatch can reject them.
+func splitArgs(args []string, specs []FlagSpec) (rest []string, flags map[string][]string, unknown []string, uerr *CLIError) {
+	takesValue := map[string]bool{}
+	declared := map[string]bool{}
+	for _, f := range specs {
+		declared[f.Name] = true
+		takesValue[f.Name] = f.TakesValue
+	}
+	flags = map[string][]string{}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !strings.HasPrefix(a, "--") {
+			rest = append(rest, a)
+			continue
+		}
+		name, inline, hasInline := strings.Cut(a, "=")
+		if !declared[name] {
+			rest = append(rest, a)
+			unknown = append(unknown, a)
+			continue
+		}
+		if hasInline {
+			flags[name] = append(flags[name], inline)
+			continue
+		}
+		if takesValue[name] {
+			if i+1 >= len(args) {
+				return nil, nil, nil, &CLIError{Code: "usage", ExitCode: ExitUsage, Message: name + " needs a value"}
+			}
+			i++
+			flags[name] = append(flags[name], args[i])
+			continue
+		}
+		flags[name] = append(flags[name], "true")
+	}
+	return rest, flags, unknown, nil
 }
 
 func (t *Tool) runResource(rc *RunContext, res *Resource, resName string, args []string) int {
@@ -186,24 +290,46 @@ func (t *Tool) runResource(rc *RunContext, res *Resource, resName string, args [
 	}
 	verbName := args[0]
 	for _, v := range res.Verbs {
-		if v.Name != verbName {
-			continue
+		if v.Name == verbName {
+			return t.runVerb(rc, v, fmt.Sprintf("%s %s %s", t.Name, resName, verbName), args[1:])
 		}
-		rc.Command = fmt.Sprintf("%s %s %s", t.Name, resName, verbName)
-		if rc.Format < 0 {
-			if v.Class == ReadingVerb {
-				rc.Format = FormatText
-			} else {
-				rc.Format = FormatJSON
-			}
-		}
-		if err := v.Run(rc, args[1:]); err != nil {
-			return t.fail(rc, err)
-		}
-		return ExitOK
 	}
 	fmt.Fprintf(rc.Stderr, "unknown verb %q for resource %q\n\n%s", verbName, resName, t.Usage())
 	return ExitUsage
+}
+
+// runVerb dispatches one verb end to end: parse its declared flags (unknown
+// --flags are usage errors, never silently absorbed), enforce the approval
+// gate on mutating verbs, resolve the default format, and run.
+func (t *Tool) runVerb(rc *RunContext, v *Verb, command string, args []string) int {
+	rc.Command = command
+	positional, flags, unknown, uerr := splitArgs(args, v.Flags)
+	if uerr != nil {
+		return t.fail(rc, uerr)
+	}
+	if len(unknown) > 0 {
+		return t.fail(rc, &CLIError{Code: "usage", ExitCode: ExitUsage,
+			Message: fmt.Sprintf("unknown flag %s", strings.Join(unknown, " ")),
+			Hint:    "check " + t.Name + " schema for this verb's flags"})
+	}
+	rc.verbFlags = flags
+	rc.Args = positional
+	if rc.Format < 0 {
+		if v.Class == ReadingVerb {
+			rc.Format = FormatText
+		} else {
+			rc.Format = FormatJSON
+		}
+	}
+	if v.Mutating && !rc.Yes && !rc.DryRun {
+		return t.fail(rc, &CLIError{Code: "approval_required", ExitCode: ExitError,
+			Message: command + " writes to the vault; review first",
+			Hint:    "run with --dry-run to preview, then --yes to write"})
+	}
+	if err := v.Run(rc, positional); err != nil {
+		return t.fail(rc, err)
+	}
+	return ExitOK
 }
 
 // fail translates a verb error into the contract's output and exit code.
@@ -215,7 +341,7 @@ func (t *Tool) fail(rc *RunContext, err error) int {
 		cliErr = &CLIError{Code: "internal_error", ExitCode: ExitError, Message: err.Error()}
 	}
 	if rc.Format == FormatText || cliErr.ExitCode == ExitUsage {
-		fmt.Fprintf(rc.Stderr, "error: %s\n", cliErr.Message)
+		fmt.Fprintf(rc.Stderr, "error (%s): %s\n", cliErr.Code, cliErr.Message)
 		if cliErr.Hint != "" {
 			fmt.Fprintf(rc.Stderr, "hint: %s\n", cliErr.Hint)
 		}
@@ -375,6 +501,9 @@ func (rc *RunContext) spill(raw []byte, ext string) (string, error) {
 func (t *Tool) Usage() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Usage: %s <resource> <verb> [flags]\n\n%s\n\nCommands:\n", t.Name, t.About)
+	for _, cmd := range t.Commands {
+		fmt.Fprintf(&b, "  %-24s %s\n", cmd.Name, cmd.About)
+	}
 	for _, res := range t.Resources {
 		for _, v := range res.Verbs {
 			about := v.About
