@@ -33,6 +33,7 @@ type Config struct {
 	Exists bool
 
 	data map[string]any
+	raw  []byte
 }
 
 // LoadConfig reads the tool's config. Absent files yield an empty Config.
@@ -49,9 +50,15 @@ func LoadConfig(tool string) (*Config, error) {
 	if err := json.Unmarshal(raw, &cfg.data); err != nil {
 		return nil, fmt.Errorf("%s is not valid JSON: %w", path, err)
 	}
+	cfg.raw = raw
 	cfg.Exists = true
 	return cfg, nil
 }
+
+// Raw returns the config file's bytes as loaded (nil when absent), so
+// domain layers can unmarshal their own structs without re-reading the
+// file or re-parsing invalid JSON the dispatcher already rejected.
+func (c *Config) Raw() []byte { return c.raw }
 
 // Get returns a config value and whether the key was present.
 func (c *Config) Get(key string) (any, bool) {

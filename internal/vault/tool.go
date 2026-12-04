@@ -16,8 +16,9 @@ import (
 // declares its flags so unknown flags are usage errors, not silent drops.
 func NewTool() *coscore.Tool {
 	tool := &coscore.Tool{
-		Name:  "cos-vault",
-		About: "Work with an Obsidian vault: sync, search, read, and write notes following the vault's conventions.",
+		Name:          "cos-vault",
+		About:         "Work with an Obsidian vault: sync, search, read, and write notes following the vault's conventions.",
+		MutatingAbout: "writes to the vault",
 	}
 	tool.GlobalFlags = []coscore.FlagSpec{{Name: "--vault", TakesValue: true}}
 	tool.Commands = []*coscore.Verb{
@@ -28,12 +29,12 @@ func NewTool() *coscore.Tool {
 	}
 	note := &coscore.Resource{Name: "note", About: "notes"}
 	note.Verbs = []*coscore.Verb{
-		{Name: "search", Class: coscore.MachineVerb, About: "search notes (ripgrep)",
+		{Name: "search", Class: coscore.MachineVerb, About: "search notes (ripgrep)", MinArgs: 1,
 			Flags: []coscore.FlagSpec{{Name: "--max", TakesValue: true}},
 			Run:   runNoteSearch},
-		{Name: "read", Class: coscore.ReadingVerb, About: "read one note by name or path",
+		{Name: "read", Class: coscore.ReadingVerb, About: "read one note by name or path", MinArgs: 1, MaxArgs: 1,
 			Run: runNoteRead},
-		{Name: "create", Class: coscore.MachineVerb, About: "create a note with canonical front matter (--yes or --dry-run)",
+		{Name: "create", Class: coscore.MachineVerb, About: "create a note with canonical front matter (--yes or --dry-run)", MinArgs: 1, MaxArgs: 1,
 			Mutating: true,
 			Flags: []coscore.FlagSpec{
 				{Name: "--title", TakesValue: true}, {Name: "--type", TakesValue: true},
@@ -42,7 +43,7 @@ func NewTool() *coscore.Tool {
 				{Name: "--body", TakesValue: true}, {Name: "--stdin"},
 			},
 			Run: runNoteCreate},
-		{Name: "update", Class: coscore.MachineVerb, About: "update front matter or append under a heading (--yes or --dry-run)",
+		{Name: "update", Class: coscore.MachineVerb, About: "update front matter or append under a heading (--yes or --dry-run)", MinArgs: 1, MaxArgs: 1,
 			Mutating: true,
 			Flags: []coscore.FlagSpec{
 				{Name: "--set", TakesValue: true}, {Name: "--set-list", TakesValue: true},
@@ -53,7 +54,7 @@ func NewTool() *coscore.Tool {
 	}
 	daily := &coscore.Resource{Name: "daily", About: "daily notes"}
 	daily.Verbs = []*coscore.Verb{
-		{Name: "append", Class: coscore.MachineVerb, About: "append a timestamped line to today's (or --date's) daily note (--yes)",
+		{Name: "append", Class: coscore.MachineVerb, About: "append a timestamped line to today's (or --date's) daily note (--yes)", MinArgs: 1,
 			Mutating: true,
 			Flags:    []coscore.FlagSpec{{Name: "--date", TakesValue: true}, {Name: "--time", TakesValue: true}},
 			Run:      runDailyAppend},
@@ -138,17 +139,13 @@ func translateError(err error) error {
 	return err
 }
 
-func usageErr(msg string) *coscore.CLIError {
-	return &coscore.CLIError{Code: "usage", ExitCode: coscore.ExitUsage, Message: msg}
-}
-
 func runNoteSearch(rc *coscore.RunContext, _ []string) error {
 	v, cerr := vaultFromRC(rc)
 	if cerr != nil {
 		return cerr
 	}
 	if len(rc.Args) == 0 || strings.TrimSpace(rc.Args[0]) == "" {
-		return usageErr("note search needs a query")
+		return coscore.UsageError("note search needs a query")
 	}
 	query := rc.Args[0]
 	// extra positionals are joined into the query (shell splitting repair)
@@ -159,7 +156,7 @@ func runNoteSearch(rc *coscore.RunContext, _ []string) error {
 	if rc.HasFlag("--max") {
 		n, err := strconv.Atoi(rc.FlagOnce("--max"))
 		if err != nil || n < 1 {
-			return usageErr("--max must be a positive number")
+			return coscore.UsageError("--max must be a positive number")
 		}
 		max = n
 	}
@@ -177,9 +174,6 @@ func runNoteRead(rc *coscore.RunContext, _ []string) error {
 	v, cerr := vaultFromRC(rc)
 	if cerr != nil {
 		return cerr
-	}
-	if len(rc.Args) == 0 {
-		return usageErr("note read needs a note name or path")
 	}
 	rel, err := v.ResolveNote(rc.Args[0])
 	if err != nil {
@@ -199,9 +193,6 @@ func runNoteCreate(rc *coscore.RunContext, _ []string) error {
 	v, cerr := vaultFromRC(rc)
 	if cerr != nil {
 		return cerr
-	}
-	if len(rc.Args) == 0 {
-		return usageErr("note create needs a path, e.g. Concepts/New Note.md")
 	}
 	body := rc.FlagOnce("--body")
 	if rc.HasFlag("--stdin") {
@@ -249,11 +240,8 @@ func runNoteUpdate(rc *coscore.RunContext, _ []string) error {
 	if cerr != nil {
 		return cerr
 	}
-	if len(rc.Args) == 0 {
-		return usageErr("note update needs a note name or path")
-	}
 	if !rc.HasFlag("--set") && !rc.HasFlag("--set-list") && !rc.HasFlag("--add-related") && !rc.HasFlag("--line") {
-		return usageErr("note update needs at least one of --set, --set-list, --add-related, or --line (with --under)")
+		return coscore.UsageError("note update needs at least one of --set, --set-list, --add-related, or --line (with --under)")
 	}
 	rel, err := v.ResolveNote(rc.Args[0])
 	if err != nil {
@@ -263,14 +251,14 @@ func runNoteUpdate(rc *coscore.RunContext, _ []string) error {
 	for _, kv := range rc.FlagAll("--set") {
 		k, val, ok := strings.Cut(kv, "=")
 		if !ok || k == "" {
-			return usageErr("--set takes key=value, got " + kv)
+			return coscore.UsageError("--set takes key=value, got " + kv)
 		}
 		p.Sets[k] = val
 	}
 	for _, kv := range rc.FlagAll("--set-list") {
 		k, val, ok := strings.Cut(kv, "=")
 		if !ok || k == "" {
-			return usageErr("--set-list takes key=v1,v2, got " + kv)
+			return coscore.UsageError("--set-list takes key=v1,v2, got " + kv)
 		}
 		p.SetLists[k] = strings.Split(val, ",")
 	}
@@ -281,7 +269,7 @@ func runNoteUpdate(rc *coscore.RunContext, _ []string) error {
 		p.AppendHeading = rc.FlagOnce("--under")
 		p.AppendLine = rc.FlagOnce("--line")
 		if p.AppendLine != "" && p.AppendHeading == "" {
-			return usageErr("--line also needs --under <heading>")
+			return coscore.UsageError("--line also needs --under <heading>")
 		}
 	}
 	if rc.DryRun {
@@ -301,9 +289,6 @@ func runDailyAppend(rc *coscore.RunContext, _ []string) error {
 	v, cerr := vaultFromRC(rc)
 	if cerr != nil {
 		return cerr
-	}
-	if len(rc.Args) == 0 {
-		return usageErr("daily append needs the line text")
 	}
 	date := rc.FlagOnce("--date")
 	if date == "" {

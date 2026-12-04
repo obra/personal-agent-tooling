@@ -40,6 +40,8 @@ type Verb struct {
 	About    string
 	Mutating bool
 	Flags    []FlagSpec
+	MinArgs  int // dispatcher rejects fewer args (usage error)
+	MaxArgs  int // dispatcher rejects more args; 0 means unbounded
 	Run      func(rc *RunContext, args []string) error
 }
 
@@ -53,11 +55,14 @@ type Resource struct {
 // Tool is one cos CLI. Auth, if set, carries the auth lifecycle verbs
 // (status|login|logout); doctor, if set, returns the tool's health checks.
 type Tool struct {
-	Name   string
-	About  string
-	Auth   *Resource
-	Doctor func(rc *RunContext) ([]Check, error)
-	Config *Config
+	Name  string
+	About string
+	// MutatingAbout names what mutations touch, for the approval gate's
+	// wording ("writes to the vault", "modifies mail or calendar").
+	MutatingAbout string
+	Auth          *Resource
+	Doctor        func(rc *RunContext) ([]Check, error)
+	Config        *Config
 	// Commands are tool-specific bare subcommands (like `cos-vault sync`),
 	// dispatched before resources and listed in usage.
 	Commands []*Verb
@@ -312,6 +317,16 @@ func (t *Tool) runVerb(rc *RunContext, v *Verb, command string, args []string) i
 			Message: fmt.Sprintf("unknown flag %s", strings.Join(unknown, " ")),
 			Hint:    "check " + t.Name + " schema for this verb's flags"})
 	}
+	if len(positional) < v.MinArgs {
+		return t.fail(rc, &CLIError{Code: "usage", ExitCode: ExitUsage,
+			Message: fmt.Sprintf("%s needs %d argument(s), got %d", command, v.MinArgs, len(positional)),
+			Hint:    "see " + t.Name + " schema"})
+	}
+	if v.MaxArgs > 0 && len(positional) > v.MaxArgs {
+		return t.fail(rc, &CLIError{Code: "usage", ExitCode: ExitUsage,
+			Message: fmt.Sprintf("%s takes %d argument(s), got %d", command, v.MaxArgs, len(positional)),
+			Hint:    "quote multi-word values"})
+	}
 	rc.verbFlags = flags
 	rc.Args = positional
 	if rc.Format < 0 {
@@ -322,8 +337,12 @@ func (t *Tool) runVerb(rc *RunContext, v *Verb, command string, args []string) i
 		}
 	}
 	if v.Mutating && !rc.Yes && !rc.DryRun {
+		noun := t.MutatingAbout
+		if noun == "" {
+			noun = "modifies state"
+		}
 		return t.fail(rc, &CLIError{Code: "approval_required", ExitCode: ExitError,
-			Message: command + " writes to the vault; review first",
+			Message: command + " " + noun + "; review first",
 			Hint:    "run with --dry-run to preview, then --yes to write"})
 	}
 	if err := v.Run(rc, positional); err != nil {
@@ -520,7 +539,15 @@ func (t *Tool) Usage() string {
 		}
 		fmt.Fprintf(&b, " · config show|get|set · doctor · schema\n")
 	}
-	fmt.Fprintf(&b, "\nGlobal flags: --format json|text · --json · --account NAME · --yes · --dry-run\n")
+	fmt.Fprintf(&b, "\nGlobal flags: --format json|text · --json · --account NAME · --yes · --dry-run")
+	for _, f := range t.GlobalFlags {
+		if f.TakesValue {
+			fmt.Fprintf(&b, " · %s VALUE", f.Name)
+		} else {
+			fmt.Fprintf(&b, " · %s", f.Name)
+		}
+	}
+	fmt.Fprintln(&b)
 	return b.String()
 }
 
