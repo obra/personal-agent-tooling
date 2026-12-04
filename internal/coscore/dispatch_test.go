@@ -190,3 +190,139 @@ func TestDispatchCLIErrorHonorsExitCode(t *testing.T) {
 		t.Errorf("text mode failure prose on stderr must carry message and hint, got %q", err2.String())
 	}
 }
+
+func TestDispatchTopLevelCommands(t *testing.T) {
+	tool := &Tool{
+		Name:  "cos-test",
+		About: "test tool",
+		Commands: []*Verb{
+			{Name: "sync", Class: MachineVerb, About: "run the sync",
+				Run: func(rc *RunContext, args []string) error {
+					return rc.EmitEnvelope(map[string]string{"synced": "yes"}, nil)
+				}},
+		},
+		Resources: []*Resource{{Name: "note", Verbs: []*Verb{
+			{Name: "search", Class: MachineVerb, Run: func(rc *RunContext, _ []string) error { return nil }},
+		}}},
+	}
+	var out strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "sync")
+	if exit != ExitOK || !strings.Contains(out.String(), `"synced":"yes"`) {
+		t.Errorf("top-level command must dispatch, exit %d out %q", exit, out.String())
+	}
+	// a top-level command must not shadow resources
+	exit = tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "note", "search")
+	if exit != ExitOK {
+		t.Errorf("resources still dispatch after adding commands, exit %d", exit)
+	}
+	// usage lists top-level commands
+	_, stderr, _ := runToolArgs(tool, "bogus")
+	if !strings.Contains(stderr, "sync") {
+		t.Errorf("usage must list top-level commands, got %q", stderr)
+	}
+}
+
+func runToolArgs(tool *Tool, args ...string) (string, string, int) {
+	var out, errb strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &errb}, args...)
+	return out.String(), errb.String(), exit
+}
+
+func TestDispatchToolGlobalFlags(t *testing.T) {
+	tool := &Tool{
+		Name:        "cos-test",
+		About:       "test",
+		GlobalFlags: []FlagSpec{{Name: "--vault", TakesValue: true}},
+		Resources: []*Resource{{Name: "note", Verbs: []*Verb{
+			{Name: "read", Class: ReadingVerb, Run: func(rc *RunContext, args []string) error {
+				return rc.EmitText("vault=" + rc.ToolFlag("--vault") + " args=" + strings.Join(args, ","))
+			}},
+		}}},
+	}
+	var out strings.Builder
+	// tool-global flag may appear before the resource, after the verb, or inline
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}},
+		"--vault", "/tmp/myvault", "note", "read", "Name")
+	if exit != ExitOK {
+		t.Fatalf("exit %d, want 0", exit)
+	}
+	if out.String() != "vault=/tmp/myvault args=Name\n" {
+		t.Errorf("tool global flag must be captured and removed from verb args, got %q", out.String())
+	}
+	out.Reset()
+	exit = tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}},
+		"note", "read", "--vault=/tmp/other", "Name")
+	if exit != ExitOK || out.String() != "vault=/tmp/other args=Name\n" {
+		t.Errorf("inline form must work too, exit %d out %q", exit, out.String())
+	}
+}
+
+func TestDispatchMutatingVerbsAreGatedInDispatcher(t *testing.T) {
+	tool := &Tool{
+		Name:  "cos-test",
+		About: "test",
+		Resources: []*Resource{{Name: "note", Verbs: []*Verb{
+			{Name: "create", Class: MachineVerb, Mutating: true,
+				Run: func(rc *RunContext, _ []string) error {
+					return rc.EmitEnvelope(map[string]bool{"wrote": true}, nil)
+				}},
+		}}},
+	}
+	// no --yes and no --dry-run: refused before the verb runs
+	var out strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "note", "create", "X.md")
+	if exit != ExitError || !strings.Contains(out.String(), `"approval_required"`) {
+		t.Fatalf("mutating verb without --yes/--dry-run must be gated, exit %d out %q", exit, out.String())
+	}
+	if strings.Contains(out.String(), `"wrote"`) {
+		t.Error("the verb must not have run")
+	}
+	// --dry-run runs
+	out.Reset()
+	exit = tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "--dry-run", "note", "create", "X.md")
+	if exit != ExitOK {
+		t.Fatalf("--dry-run must run the verb, exit %d", exit)
+	}
+	// --yes runs
+	out.Reset()
+	exit = tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "--yes", "note", "create", "X.md")
+	if exit != ExitOK || !strings.Contains(out.String(), `"wrote":true`) {
+		t.Fatalf("--yes must run the verb, exit %d out %q", exit, out.String())
+	}
+}
+
+func TestDispatchVerbValueFlagsAndUnknownFlagRejection(t *testing.T) {
+	tool := &Tool{
+		Name:  "cos-test",
+		About: "test",
+		Resources: []*Resource{{Name: "note", Verbs: []*Verb{
+			{Name: "create", Class: MachineVerb,
+				Flags: []FlagSpec{{Name: "--title", TakesValue: true}},
+				Run: func(rc *RunContext, args []string) error {
+					return rc.EmitEnvelope(map[string]any{
+						"title":      rc.FlagOnce("--title"),
+						"positional": strings.Join(args, ","),
+					}, nil)
+				}},
+		}}},
+	}
+	var out strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}},
+		"note", "create", "A.md", "--title", "Hello", "B.md")
+	if exit != ExitOK {
+		t.Fatalf("exit %d", exit)
+	}
+	if !strings.Contains(out.String(), `"title":"Hello"`) || !strings.Contains(out.String(), `"positional":"A.md,B.md"`) {
+		t.Errorf("value flags and positionals must parse: %q", out.String())
+	}
+	// unknown flags are usage errors, never silently absorbed
+	var out2, errb2 strings.Builder
+	exit = tool.Run(&RunIO{Stdout: &out2, Stderr: &errb2},
+		"note", "create", "--titel", "X", "A.md")
+	if exit != ExitUsage {
+		t.Fatalf("unknown --flag must be a usage error, exit %d", exit)
+	}
+	if !strings.Contains(errb2.String(), "--titel") {
+		t.Errorf("usage error should name the unknown flag, got %q", errb2.String())
+	}
+}
