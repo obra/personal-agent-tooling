@@ -3,3 +3,6 @@
 /cos-gwork
 *.test
 /coverage.out
+
+# stray build output from misdirected bootstrap runs
+/sh/
