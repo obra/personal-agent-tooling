@@ -382,3 +382,31 @@ func TestVerbArityEnforced(t *testing.T) {
 		t.Errorf("too many args must be a usage error, exit %d err %q", exit, errb.String())
 	}
 }
+
+func TestTextModeNeverPrintsRawJSONArrays(t *testing.T) {
+	tool := &Tool{
+		Name:  "cos-test",
+		About: "test",
+		Resources: []*Resource{{Name: "note", Verbs: []*Verb{
+			{Name: "search", Class: MachineVerb, Run: func(rc *RunContext, _ []string) error {
+				// a TYPED slice, like []vault.Match — not []any
+				type m struct {
+					Path string `json:"path"`
+					Line int    `json:"line"`
+				}
+				return rc.EmitEnvelope([]m{{Path: "a.md", Line: 3}}, &Meta{Count: 1})
+			}},
+		}}},
+	}
+	var out strings.Builder
+	exit := tool.Run(&RunIO{Stdout: &out, Stderr: &strings.Builder{}}, "--format", "text", "note", "search")
+	if exit != ExitOK {
+		t.Fatalf("exit %d", exit)
+	}
+	if strings.HasPrefix(strings.TrimSpace(out.String()), "[") || strings.HasPrefix(strings.TrimSpace(out.String()), "{") {
+		t.Errorf("text mode must never print raw JSON, got %q", out.String())
+	}
+	if !strings.Contains(out.String(), "path=a.md") || !strings.Contains(out.String(), "line=3") {
+		t.Errorf("typed slices must render as labeled lines, got %q", out.String())
+	}
+}

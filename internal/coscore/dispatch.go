@@ -448,6 +448,19 @@ func (rc *RunContext) EmitText(s string) error {
 
 // emitTextData renders machine data as stable labeled lines for text mode.
 func (rc *RunContext) emitTextData(data any, meta *Meta) error {
+	// Typed slices and structs (e.g. []vault.Match) would fall to the default
+	// branch and print raw JSON — the one thing text mode must never do.
+	// Round-trip through any so the shaped cases handle them.
+	switch data.(type) {
+	case nil, string, []any, []map[string]any, map[string]any:
+	default:
+		if raw, err := json.Marshal(data); err == nil {
+			var reshaped any
+			if json.Unmarshal(raw, &reshaped) == nil {
+				data = reshaped
+			}
+		}
+	}
 	switch v := data.(type) {
 	case nil:
 		// no payload; doctor/config render their own text

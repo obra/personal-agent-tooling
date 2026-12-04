@@ -1,0 +1,45 @@
+#!/bin/sh
+# bootstrap — build and install the personal-agent-tooling CLIs.
+#
+# Plugins install skills, not binaries; this script puts the binaries on
+# PATH. Run it from the repo root after cloning (or after git pull):
+#
+#   scripts/bootstrap              # installs into ~/.local/bin
+#   scripts/bootstrap --prefix DIR # installs into DIR
+#
+# Requires: go >= 1.22 on PATH.
+
+set -eu
+
+prefix="${HOME}/.local/bin"
+if [ "${1:-}" = "--prefix" ]; then
+    if [ $# -lt 2 ]; then
+        echo "usage: scripts/bootstrap [--prefix DIR]" >&2
+        exit 2
+    fi
+    prefix="$2"
+fi
+
+if ! command -v go >/dev/null 2>&1; then
+    echo "error: go is not on PATH; install Go >= 1.22 first" >&2
+    exit 1
+fi
+
+if [ ! -f go.mod ] || [ ! -d cmd ]; then
+    echo "error: run this from the repo root (go.mod and cmd/ not found here)" >&2
+    exit 1
+fi
+
+if ! mkdir -p "$prefix"; then
+    echo "error: cannot create $prefix" >&2
+    exit 1
+fi
+
+for tool in cos-vault cos-gwork; do
+    echo "building $tool -> $prefix/$tool"
+    go build -o "$prefix/$tool" "./cmd/$tool"
+done
+
+echo "done. Verify with:"
+echo "  $prefix/cos-vault doctor"
+echo "  $prefix/cos-gwork doctor"
