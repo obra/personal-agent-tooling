@@ -1,0 +1,7 @@
+{
+  "client_id": "https://raw.githubusercontent.com/obra/personal-agent-tooling/main/oauth/client-metadata.json",
+  "client_name": "personal-agent-tooling cos-fastmail",
+  "redirect_uris": ["http://localhost/oauth/callback"],
+  "token_endpoint_auth_method": "none",
+  "scope": "urn:ietf:params:jmap:core urn:ietf:params:jmap:mail urn:ietf:params:jmap:submission"
+}
