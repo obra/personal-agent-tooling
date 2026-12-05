@@ -85,12 +85,17 @@ func ResolveProfile(rc *coscore.RunContext, name string) (*Profile, error) {
 }
 
 // ScopesForTier maps a profile's tier to the OAuth scopes its grant
-// requests: read-only grants core+mail (no submission — Fastmail then
-// refuses to send server-side), read-write grants add submission.
+// requests. Fastmail's live authorization server (per its RFC 8414
+// metadata) accepts the mailmaint mail scope — one scope covering all of
+// mail, including send — plus offline_access for refresh tokens; it does
+// not accept JMAP-URN scopes and offers no separate submission scope. So
+// both tiers request the same grant and the tier gates POLICY in the CLI:
+// a read-only profile refuses every mutating method client-side, honestly
+// labeled as policy rather than server enforcement.
 func ScopesForTier(tier string) []string {
-	scopes := []string{CapCore, CapMail}
-	if tier == TierReadWrite {
-		scopes = append(scopes, CapSubmission)
+	_ = tier
+	return []string{
+		"urn:ietf:params:oauth:scope:mail",
+		"urn:ietf:params:oauth:scope:offline_access",
 	}
-	return scopes
 }

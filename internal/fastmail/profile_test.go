@@ -95,22 +95,16 @@ func TestResolveProfileWithoutConfigFailsWithHint(t *testing.T) {
 	}
 }
 
-func TestScopesFollowTheTier(t *testing.T) {
+func TestGrantScopesUseFastmailsLiveASScopes(t *testing.T) {
 	ro := ScopesForTier(TierReadOnly)
-	if len(ro) != 2 || ro[0] != CapCore || ro[1] != CapMail {
-		t.Errorf("read-only scopes = %v, want core+mail", ro)
-	}
 	rw := ScopesForTier(TierReadWrite)
-	if len(rw) != 3 || !contains(rw, CapSubmission) {
-		t.Errorf("read-write scopes = %v, want core+mail+submission", rw)
-	}
-}
-
-func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
+	// The live AS (RFC 8414 metadata) supports the mailmaint mail scope and
+	// offline_access for refresh tokens; it does NOT accept JMAP-URN scopes
+	// and offers no separate submission scope, so both tiers request the
+	// same grant — the tier gates policy in the CLI, not the server.
+	for _, scopes := range [][]string{ro, rw} {
+		if len(scopes) != 2 || scopes[0] != "urn:ietf:params:oauth:scope:mail" || scopes[1] != "urn:ietf:params:oauth:scope:offline_access" {
+			t.Errorf("grant scopes = %v, want mailmaint mail + offline_access", scopes)
 		}
 	}
-	return false
 }
