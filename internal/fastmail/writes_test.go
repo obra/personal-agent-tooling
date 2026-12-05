@@ -109,11 +109,12 @@ func TestArchiveResolvesRoleAndMoves(t *testing.T) {
 	args, _ := set["args"].(map[string]any)
 	update, _ := args["update"].(map[string]any)
 	patch, _ := update["e2"].(map[string]any)
-	if patch["mailboxIds/mb-ar"] != true {
+	boxes, _ := patch["mailboxIds"].(map[string]any)
+	if boxes["mb-ar"] != true {
 		t.Errorf("archive must add the archive mailbox: %#v", patch)
 	}
-	if patch["mailboxIds/mb-in"] != false {
-		t.Errorf("archive must remove the inbox mailbox: %#v", patch)
+	if len(boxes) != 1 {
+		t.Errorf("archive must replace mailboxIds with only the archive mailbox: %#v", boxes)
 	}
 }
 
@@ -143,8 +144,9 @@ func TestTrashMovesToTrashRole(t *testing.T) {
 	args, _ := set["args"].(map[string]any)
 	update, _ := args["update"].(map[string]any)
 	patch, _ := update["e2"].(map[string]any)
-	if patch["mailboxIds/mb-tr"] != true || patch["mailboxIds/mb-in"] != false {
-		t.Errorf("trash patch = %#v", patch)
+	boxes, _ := patch["mailboxIds"].(map[string]any)
+	if boxes["mb-tr"] != true || len(boxes) != 1 {
+		t.Errorf("trash must replace mailboxIds with only the trash mailbox: %#v", patch)
 	}
 }
 

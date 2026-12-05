@@ -127,13 +127,7 @@ func moveVerb(role string) func(rc *coscore.RunContext, _ []string) error {
 		}
 		update := map[string]any{}
 		for i := range emails {
-			patch := map[string]any{"mailboxIds/" + target: true}
-			for id := range emails[i].MailboxIDs {
-				if id != target {
-					patch["mailboxIds/"+id] = false
-				}
-			}
-			update[emails[i].ID] = patch
+			update[emails[i].ID] = map[string]any{"mailboxIds": map[string]any{target: true}}
 		}
 		if rc.DryRun {
 			return rc.EmitEnvelope(map[string]any{"would_update": update}, nil)
