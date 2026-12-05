@@ -17,9 +17,10 @@ machine's facts. Copy this template there and fill it in:
 ## Profiles
 
 Which credential identities this machine uses. Each names an account, a
-tier, and a send policy. The tier is a property of the OAuth grant: a
-read-only grant requests only JMAP core+mail (Fastmail itself refuses to
-send for it); read-write adds the submission scope.
+tier, and a send policy. Fastmail's OAuth grants one mail scope
+(the mailmaint mail scope; it covers send too), so the tier is a
+POLICY line the CLI enforces client-side, not a server-side scope
+split.
 
 | Profile | Account | Tier | Send policy | Purpose |
 |---|---|---|---|---|
@@ -38,8 +39,9 @@ send for it); read-write adds the submission scope.
   and pastes the dead 127.0.0.1 callback URL back; state lives 10 minutes):
   `cos-fastmail auth login --remote --step 1`
   `cos-fastmail auth login --remote --step 2 --auth-url '<pasted URL>'`
-  (a read-write profile additionally needs the submission scope: it is
-  granted by the same flow when the profile's tier is read-write)
+  (the grant requests the mailmaint mail scope + offline_access for
+  refresh tokens, the scopes Fastmail's live authorization server
+  actually accepts)
 - Grant storage: ~/.config/cos/cos-fastmail/token.json (mode 600, never
   printed). Refresh tokens rotate single-use; refreshes serialize under a
   lockfile in the same directory.

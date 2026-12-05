@@ -37,14 +37,14 @@ cos-fastmail schema
 
 Global flags: `--profile <name>` selects the credential profile; every mutating verb requires `--yes` (or preview with `--dry-run`, which prints the intended JMAP patch and touches nothing); `--format json|text`.
 
-## Tiers — enforced twice
+## Tiers — a policy line, honestly labeled
 
 Credentials are OAuth grants configured per **profile** in the local config (`cos-fastmail config show`):
 
-- **read-only** — the grant requests only JMAP core+mail scopes, so **Fastmail itself refuses to send** for it (no submission scope), and the CLI additionally refuses every mutating method (`Email/set`, `EmailSubmission/set`) with `policy_denied` before anything reaches the wire. Mail-state mutation is not separable by scope at Fastmail — read vs manage share `urn:ietf:params:jmap:mail` — so the CLI refusal is policy, honestly labeled as such, layered over the server's no-send enforcement.
-- **read-write** — the grant adds `urn:ietf:params:jmap:submission`; mutations run after `--yes`. Sends additionally require a per-profile **send policy** (`as-account` / `fixed-alias` / `never-send`) — a human decision recorded in config, never something an agent may change.
+- **read-only** — the CLI refuses every mutating method (`Email/set`, `EmailSubmission/set`) with `policy_denied` before anything reaches the wire, and mail sends are additionally blocked by the profile's send policy. Fastmail's OAuth offers ONE mail scope (`urn:ietf:params:oauth:scope:mail`, the mailmaint scope — it covers all of mail, send included), so no server-enforced no-send tier exists: the read-only guarantee is cos-fastmail policy, labeled exactly that.
+- **read-write** — mutations run after `--yes`. Sends additionally require a per-profile **send policy** (`as-account` / `fixed-alias` / `never-send`) — a human decision recorded in config, never something an agent may change.
 
-Operating rule: check `auth status` (or `config show`) to know which profile you are on before acting. A read-only profile's refusals are load-bearing, not obstacles.
+Operating rule: check `auth status` (or `config show`) to know which profile you are on before acting. A read-only profile's refusals are load-bearing policy, not obstacles.
 
 ## Local facts first
 
