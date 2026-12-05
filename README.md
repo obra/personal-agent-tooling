@@ -19,6 +19,7 @@ Current modules:
 | gmail | `cos-gwork` | `skills/gmail` | Gmail + Google Calendar through gog, with read-only and read-write credential tiers |
 | fastmail | `cos-fastmail` | `skills/fastmail` | Live Fastmail mail over JMAP (from-scratch client), with a CLI-enforced read-only tier and per-profile send policy (Fastmail's OAuth grants one mail scope); calendar joins when Fastmail opens JMAP calendars |
 | search | `cos-search` | `skills/search` | Web search through a self-hosted SearXNG instance (open source, free, no API keys) |
+| slackline | `cos-slackline` | `skills/slackline` | Slack through the slackline binary: channels, users, message read/send, reactions, permalinks, file downloads in the uniform envelope; one bot identity per profile (user-token verbs pending upstream) |
 
 ## The uniform CLI contract
 
