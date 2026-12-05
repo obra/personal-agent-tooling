@@ -63,7 +63,7 @@ type Tool struct {
 	Auth          *Resource
 	Doctor        func(rc *RunContext) ([]Check, error)
 	Config        *Config
-	// Commands are tool-specific bare subcommands (like `cos-vault sync`),
+	// Commands are tool-specific bare subcommands (like `cos-obsidian-vault sync`),
 	// dispatched before resources and listed in usage.
 	Commands []*Verb
 	// GlobalFlags are tool-specific flags (like `--vault <path>`) that may

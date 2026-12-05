@@ -1,4 +1,4 @@
-// Package vault is cos-vault's domain logic: a thin layer over ripgrep and
+// Package vault is cos-obsidian-vault's domain logic: a thin layer over ripgrep and
 // the vault's own conventions (YAML front matter subset, wiki-links).
 package vault
 

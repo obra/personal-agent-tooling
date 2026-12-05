@@ -35,11 +35,11 @@ if ! mkdir -p "$prefix"; then
     exit 1
 fi
 
-for tool in cos-vault cos-gwork; do
+for tool in cos-obsidian-vault cos-gwork; do
     echo "building $tool -> $prefix/$tool"
     go build -o "$prefix/$tool" "./cmd/$tool"
 done
 
 echo "done. Verify with:"
-echo "  $prefix/cos-vault doctor"
+echo "  $prefix/cos-obsidian-vault doctor"
 echo "  $prefix/cos-gwork doctor"

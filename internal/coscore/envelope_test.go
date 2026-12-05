@@ -7,7 +7,7 @@ import (
 )
 
 func TestSuccessEnvelopeShape(t *testing.T) {
-	env := NewEnvelope("cos-vault note search", []map[string]string{{"path": "a.md"}}, &Meta{Count: 1})
+	env := NewEnvelope("cos-obsidian-vault note search", []map[string]string{{"path": "a.md"}}, &Meta{Count: 1})
 	out, err := json.Marshal(env)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -22,8 +22,8 @@ func TestSuccessEnvelopeShape(t *testing.T) {
 	if raw["schema_version"] != float64(1) {
 		t.Errorf("schema_version = %v, want 1", raw["schema_version"])
 	}
-	if raw["command"] != "cos-vault note search" {
-		t.Errorf("command = %v, want cos-vault note search", raw["command"])
+	if raw["command"] != "cos-obsidian-vault note search" {
+		t.Errorf("command = %v, want cos-obsidian-vault note search", raw["command"])
 	}
 	meta, ok := raw["meta"].(map[string]any)
 	if !ok {
@@ -42,7 +42,7 @@ func TestSuccessEnvelopeShape(t *testing.T) {
 }
 
 func TestSuccessEnvelopeOmitsEmptyFields(t *testing.T) {
-	env := NewEnvelope("cos-vault doctor", []string{}, nil)
+	env := NewEnvelope("cos-obsidian-vault doctor", []string{}, nil)
 	out, err := json.Marshal(env)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -96,7 +96,7 @@ func TestErrorEnvelopeShape(t *testing.T) {
 
 func TestErrorEnvelopeOmitsOptionalFields(t *testing.T) {
 	e := &CLIError{Code: "not_found", ExitCode: ExitError, Message: "no such note"}
-	out, err := json.Marshal(NewErrorEnvelope("cos-vault note read x", e))
+	out, err := json.Marshal(NewErrorEnvelope("cos-obsidian-vault note read x", e))
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

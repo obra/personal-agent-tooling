@@ -1,18 +1,18 @@
-# cos-vault LOCAL — machine facts template
+# cos-obsidian-vault LOCAL — machine facts template
 
 <!--
 This is the committed TEMPLATE. The real file lives at
-~/.config/cos/cos-vault/LOCAL.md and is local-only: it must never be
+~/.config/cos/cos-obsidian-vault/LOCAL.md and is local-only: it must never be
 committed, and it never contains note content or secrets — only this
 machine's facts. Copy this template there and fill it in:
 
-  mkdir -p ~/.config/cos/cos-vault
-  cp local-docs/cos-vault-LOCAL.md ~/.config/cos/cos-vault/LOCAL.md
+  mkdir -p ~/.config/cos/cos-obsidian-vault
+  cp local-docs/cos-obsidian-vault-LOCAL.md ~/.config/cos/cos-obsidian-vault/LOCAL.md
 
-`cos-vault doctor` checks this file exists.
+`cos-obsidian-vault doctor` checks this file exists.
 -->
 
-# cos-vault local facts — <machine name>
+# cos-obsidian-vault local facts — <machine name>
 
 ## Vault
 
@@ -23,7 +23,7 @@ machine's facts. Copy this template there and fill it in:
 ## Sync
 
 - Sync tool: ob (obsidian-headless), version <version>
-- Sync command: `cos-vault sync` (wraps `ob sync --path <vault>`)
+- Sync command: `cos-obsidian-vault sync` (wraps `ob sync --path <vault>`)
 - Sync state directory: <path to obsidian-headless sync state> (contains an
   encryption key; never print its contents)
 - Device name in sync: <device name>
@@ -32,7 +32,7 @@ machine's facts. Copy this template there and fill it in:
 
 ## CLI config
 
-Keys at ~/.config/cos/cos-vault/config.json (`cos-vault config show`):
+Keys at ~/.config/cos/cos-obsidian-vault/config.json (`cos-obsidian-vault config show`):
 
 - vault_path: <path> (or set COS_VAULT_PATH / pass --vault)
 - daily_folder: <folder>

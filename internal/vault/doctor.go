@@ -35,11 +35,11 @@ func runDoctor(rc *coscore.RunContext) ([]coscore.Check, error) {
 		add(coscore.Check{Name: "vault_dir", Status: coscore.CheckOK})
 	}
 
-	localDoc := filepath.Join(coscore.ConfigDir(), "cos-vault", "LOCAL.md")
+	localDoc := filepath.Join(coscore.ConfigDir(), "cos-obsidian-vault", "LOCAL.md")
 	if _, err := os.Stat(localDoc); err != nil {
 		add(coscore.Check{Name: "local_doc", Status: coscore.CheckWarn,
 			Detail: "local facts document missing at " + localDoc,
-			Fix:    "cp local-docs/cos-vault-LOCAL.md " + localDoc + " and fill it in"})
+			Fix:    "cp local-docs/cos-obsidian-vault-LOCAL.md " + localDoc + " and fill it in"})
 	} else {
 		add(coscore.Check{Name: "local_doc", Status: coscore.CheckOK})
 	}

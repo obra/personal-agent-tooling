@@ -58,7 +58,7 @@ func (v *Vault) runOb(args ...string) (string, string, error) {
 	if err != nil {
 		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
 			return "", "", &SyncFailure{Kind: SyncObMissing, Output: "ob not found",
-				Hint: "install obsidian-headless (npm i -g obsidian-headless) or set ob_bin in cos-vault config"}
+				Hint: "install obsidian-headless (npm i -g obsidian-headless) or set ob_bin in cos-obsidian-vault config"}
 		}
 	}
 	return strings.TrimSpace(stdout.String()), strings.TrimSpace(stderr.String()), err

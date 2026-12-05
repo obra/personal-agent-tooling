@@ -11,12 +11,12 @@ import (
 	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
-// NewTool wires the cos-vault CLI. Mutating verbs are gated by the
+// NewTool wires the cos-obsidian-vault CLI. Mutating verbs are gated by the
 // dispatcher (no --yes/--dry-run means approval_required); each verb
 // declares its flags so unknown flags are usage errors, not silent drops.
 func NewTool() *coscore.Tool {
 	tool := &coscore.Tool{
-		Name:          "cos-vault",
+		Name:          "cos-obsidian-vault",
 		About:         "Work with an Obsidian vault: sync, search, read, and write notes following the vault's conventions.",
 		MutatingAbout: "writes to the vault",
 	}
@@ -94,7 +94,7 @@ func resolveVaultRoot(rc *coscore.RunContext) (string, *coscore.CLIError) {
 			Code:     "config_missing",
 			ExitCode: coscore.ExitError,
 			Message:  "vault path is not configured",
-			Hint:     "cos-vault config set vault_path <path>, or pass --vault, or set COS_VAULT_PATH",
+			Hint:     "cos-obsidian-vault config set vault_path <path>, or pass --vault, or set COS_VAULT_PATH",
 		}
 	}
 	return root, nil
@@ -126,7 +126,7 @@ func translateError(err error) error {
 	}
 	if errors.Is(err, ErrNoteNotFound) {
 		return &coscore.CLIError{Code: "not_found", ExitCode: coscore.ExitError,
-			Message: err.Error(), Hint: "find the right note with: cos-vault note search <query>"}
+			Message: err.Error(), Hint: "find the right note with: cos-obsidian-vault note search <query>"}
 	}
 	if errors.Is(err, ErrNoteExists) {
 		return &coscore.CLIError{Code: "already_exists", ExitCode: coscore.ExitError,
@@ -376,7 +376,7 @@ func runAuthStatus(rc *coscore.RunContext, _ []string) error {
 func runAuthLogin(rc *coscore.RunContext, _ []string) error {
 	return &coscore.CLIError{Code: "auth_login_interactive", ExitCode: coscore.ExitAuth,
 		Message: "Obsidian Sync login is interactive",
-		Hint:    "run `ob login` in a terminal, then `cos-vault auth status`"}
+		Hint:    "run `ob login` in a terminal, then `cos-obsidian-vault auth status`"}
 }
 
 func runAuthLogout(rc *coscore.RunContext, _ []string) error {

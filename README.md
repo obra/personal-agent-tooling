@@ -15,7 +15,7 @@ Current modules:
 
 | Module | Binary | Skill | Covers |
 |---|---|---|---|
-| vault | `cos-vault` | `skills/vault` | Obsidian vault: sync discipline, search, read, note create/update, daily notes |
+| obsidian-vault | `cos-obsidian-vault` | `skills/obsidian-vault` | Obsidian vault: sync discipline, search, read, note create/update, daily notes |
 | gmail | `cos-gwork` | `skills/gmail` | Gmail + Google Calendar through gog, with read-only and read-write credential tiers |
 
 ## The uniform CLI contract
@@ -70,8 +70,8 @@ Each skill points at a **local facts document**:
 Create it by copying the committed template for that tool:
 
 ```
-mkdir -p ~/.config/cos/cos-vault
-cp local-docs/cos-vault-LOCAL.md ~/.config/cos/cos-vault/LOCAL.md
+mkdir -p ~/.config/cos/cos-obsidian-vault
+cp local-docs/cos-obsidian-vault-LOCAL.md ~/.config/cos/cos-obsidian-vault/LOCAL.md
 # then fill in this machine's facts
 ```
 

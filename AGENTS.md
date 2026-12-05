@@ -21,7 +21,7 @@ the uniform CLI contract in the README.
 - **TDD is mandatory.** Red test first for every feature; watch it fail;
   minimal code to pass. Tests run against real files and real subprocesses
   in temp directories — never against mocks of the logic under test.
-- **Respect the LOC guardrails** in the design: cos-vault ~600 production
+- **Respect the LOC guardrails** in the design: cos-obsidian-vault ~600 production
   lines (thin layer over ripgrep + obsidian-headless), cos-gwork ~800–1,100
   (façade over gog). If a change would blow past a guardrail, stop and
   report before building it.

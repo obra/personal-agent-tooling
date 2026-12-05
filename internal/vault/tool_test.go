@@ -10,7 +10,7 @@ import (
 	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
-// runCLI runs the cos-vault tool in-process against a fixture vault and a
+// runCLI runs the cos-obsidian-vault tool in-process against a fixture vault and a
 // scratch config dir, returning stdout, stderr, and the exit code.
 func runCLI(t *testing.T, root string, args ...string) (stdout, stderr string, exit int) {
 	t.Helper()
