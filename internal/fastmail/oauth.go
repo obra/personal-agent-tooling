@@ -41,10 +41,11 @@ const (
 	ProdTokenURL     = "https://api.fastmail.com/oauth/refresh"
 	ProdRevokeURL    = "https://api.fastmail.com/oauth/revoke"
 
-	redirectPath   = "/oauth/callback"
-	authStateTTL   = 10 * time.Minute
-	accessSkew     = time.Minute // treat access tokens as expiring a minute early
-	defaultLockAge = 30 * time.Second
+	redirectPath     = "/oauth/callback"
+	ProdJMAPResource = "https://api.fastmail.com/jmap/session"
+	authStateTTL     = 10 * time.Minute
+	accessSkew       = time.Minute // treat access tokens as expiring a minute early
+	defaultLockAge   = 30 * time.Second
 )
 
 // authState is the pending split-flow state persisted between
@@ -75,6 +76,7 @@ type AuthFlow struct {
 	tokenURL     string
 	revokeURL    string
 	clientID     string
+	resources    []string
 	http         *http.Client
 	lockAge      time.Duration
 }
@@ -90,6 +92,15 @@ func NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL string) *AuthFlow {
 // default; the config layer selects the metadata-document path with this).
 func (f *AuthFlow) WithClientID(id string) *AuthFlow {
 	f.clientID = id
+	return f
+}
+
+// WithResources sets the RFC 8707 resource indicators the authorize request
+// targets. Fastmail's AS enforces them for the mail scope (error
+// invalid_target without one); the JMAP session resource is the target for
+// mail access over JMAP.
+func (f *AuthFlow) WithResources(resources ...string) *AuthFlow {
+	f.resources = resources
 	return f
 }
 
@@ -179,6 +190,9 @@ func (f *AuthFlow) Step1BuildAuthorizeURL(scopes []string) (string, error) {
 	q.Set("code_challenge", base64.RawURLEncoding.EncodeToString(sum[:]))
 	q.Set("code_challenge_method", "S256")
 	q.Set("state", state)
+	for _, r := range f.resources {
+		q.Add("resource", r)
+	}
 	return f.authorizeURL + "?" + q.Encode(), nil
 }
 

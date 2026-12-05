@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
@@ -20,6 +21,7 @@ func flowFor(rc *coscore.RunContext) *AuthFlow {
 	tokenURL := ProdTokenURL
 	revokeURL := ProdRevokeURL
 	clientID := ClientID
+	resources := []string{ProdJMAPResource}
 	if rc != nil && rc.Config != nil {
 		if v := rc.Config.GetString("authorize_url"); v != "" {
 			authorizeURL = v
@@ -33,8 +35,11 @@ func flowFor(rc *coscore.RunContext) *AuthFlow {
 		if v := rc.Config.GetString("client_id"); v != "" {
 			clientID = v
 		}
+		if v := rc.Config.GetString("resource"); v != "" {
+			resources = strings.Split(v, ",")
+		}
 	}
-	return NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL).WithClientID(clientID)
+	return NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL).WithClientID(clientID).WithResources(resources...)
 }
 
 // serverFor is the JMAP session host; tests override it with "server".

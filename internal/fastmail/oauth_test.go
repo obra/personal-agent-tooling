@@ -51,6 +51,7 @@ func mustMode600(t *testing.T, p string) {
 
 func TestAuthorizeURLCarriesPKCEAndState(t *testing.T) {
 	flow, _ := newTestFlow(t, http.NotFoundHandler())
+	flow.WithResources("https://api.fastmail.com/jmap/session")
 
 	raw, err := flow.Step1BuildAuthorizeURL([]string{CapCore, CapMail})
 	if err != nil {
@@ -76,6 +77,11 @@ func TestAuthorizeURLCarriesPKCEAndState(t *testing.T) {
 	ru, err := url.Parse(q.Get("redirect_uri"))
 	if err != nil || !strings.HasPrefix(ru.Host, "127.0.0.1:") || ru.Path != "/oauth/callback" {
 		t.Errorf("redirect_uri = %q, want http://127.0.0.1:<port>/oauth/callback", q.Get("redirect_uri"))
+	}
+	// RFC 8707 resource indicators: Fastmail's AS rejects a mail-scope
+	// authorize request without a target (error invalid_target).
+	if got := q.Get("resource"); got != "https://api.fastmail.com/jmap/session" {
+		t.Errorf("resource = %q, want the JMAP session resource", got)
 	}
 	if got, want := q.Get("scope"), "urn:ietf:params:jmap:core urn:ietf:params:jmap:mail"; got != want {
 		t.Errorf("scope = %q, want %q", got, want)
