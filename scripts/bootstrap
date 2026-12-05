@@ -35,6 +35,14 @@ if ! mkdir -p "$prefix"; then
     exit 1
 fi
 
+# Keep .agents/skills a real-file mirror of skills/: evener's plugin
+# installer requires regular files (it fails on symlinked paths), while
+# homedir-manager's merge-children deploys these children into
+# ~/.agents/skills. go test ./... fails if the mirror is stale.
+rm -rf .agents/skills
+mkdir -p .agents/skills
+cp -R skills/. .agents/skills/
+
 for tool in cos-obsidian-vault cos-gwork; do
     echo "building $tool -> $prefix/$tool"
     go build -o "$prefix/$tool" "./cmd/$tool"

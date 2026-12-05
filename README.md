@@ -125,7 +125,7 @@ where homedir-manager provisions the home directory, the kit's skills land in
 personal-agent-tooling/
 ├── .claude-plugin/          # plugin.json + marketplace.json (Claude Code + evener)
 ├── plugin.json              # agent-plugins.org root manifest
-├── .agents/skills/          # symlinks to skills/ (homedir-manager merge-children)
+├── .agents/skills/          # real-file mirror of skills/ (homedir-manager merge-children)
 ├── manifest                 # homedir-manager entries
 ├── skills/<skill>/SKILL.md  # the standard way per tool
 ├── local-docs/              # committed templates for local facts documents
