@@ -15,7 +15,7 @@ Current modules:
 
 | Module | Binary | Skill | Covers |
 |---|---|---|---|
-| obsidian-vault | `cos-obsidian-vault` | `skills/obsidian-vault` | Obsidian vault: sync discipline, search, read, note create/update, daily notes |
+| obsidian-vault | `cos-obsidian-vault` | `skills/obsidian-vault`, `skills/obsidian-vault-gardening` | Obsidian vault: sync discipline, search, read, note create/update, daily notes; periodic gardening, capture integration, link/orphan/index audits |
 | gmail | `cos-gwork` | `skills/gmail` | Gmail + Google Calendar through gog, with read-only and read-write credential tiers |
 
 ## The uniform CLI contract

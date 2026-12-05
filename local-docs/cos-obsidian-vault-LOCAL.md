@@ -48,6 +48,7 @@ Keys at ~/.config/cos/cos-obsidian-vault/config.json (`cos-obsidian-vault config
 ## Notes on this vault's conventions
 
 - World-note / agent context note: <path, e.g. "AI Agents/Jesse's World.md">, or "none"
+- Capture folder: <folder holding raw saved links, clippings, or imports, e.g. "Captured Links">, or "none"
 - Deletion-candidates folder: <path, e.g. "Deletion Candidates">, or "none"
 - Front-matter quirks: <e.g. "People notes use source/aliases; daily notes have no front matter">
 - Any folders the agent should treat as read-only: <list, or "none">
