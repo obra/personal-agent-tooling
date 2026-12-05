@@ -24,8 +24,9 @@ the uniform CLI contract in the README.
 - **Respect the LOC guardrails** in the design: cos-obsidian-vault ~600 production
   lines (thin layer over ripgrep + obsidian-headless), cos-gwork ~800–1,100
   (façade over gog), cos-fastmail 1,400–2,000 (from-scratch JMAP + OAuth
-  client; the design's fastmail guardrail). If a change would blow past a
-  guardrail, stop and report before building it.
+  client; the design's fastmail guardrail), cos-search 380–460 (thin
+  SearXNG client). If a change would blow past a guardrail, stop and
+  report before building it.
 - **Wrapped upstreams never leak through.** Exit codes and auth statuses of
   wrapped tools (gog, ob) are translated into the uniform contract; raw codes
   must never pass through.
