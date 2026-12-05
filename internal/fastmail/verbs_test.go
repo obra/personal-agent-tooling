@@ -86,7 +86,7 @@ const emailE1 = `{
   "keywords": {"$seen": true},
   "from": [{"name": "Amy", "email": "amy@example.com"}],
   "to": [{"email": "jesse@fastmail.example"}],
-  "subject": "hello", "date": "2026-12-04T10:00:00Z",
+  "subject": "hello", "sentAt": "2026-12-04T10:00:00Z",
   "preview": "a friendly hello",
   "textBody": [{"partId": "p1", "type": "text/plain"}],
   "bodyValues": {"p1": {"value": "Hello there.\nSecond line.\n"}}
@@ -97,7 +97,7 @@ const emailE2 = `{
   "keywords": {},
   "from": [{"email": "bob@example.com"}],
   "to": [{"email": "jesse@fastmail.example"}],
-  "subject": "RE: hello", "date": "2026-12-04T12:00:00Z",
+  "subject": "RE: hello", "sentAt": "2026-12-04T12:00:00Z",
   "preview": "the reply",
   "textBody": [{"partId": "p1", "type": "text/plain"}],
   "bodyValues": {"p1": {"value": "Replying now.\n"}}
@@ -157,15 +157,16 @@ func TestMailSearchQueriesThenFetchesSummaries(t *testing.T) {
 	if !env.OK || env.Meta.Count != 2 || len(env.Data) != 2 {
 		t.Fatalf("envelope = %q", stdout)
 	}
+	// Newest first (client-side sort: Fastmail's Email/query rejects sort).
 	first := env.Data[0]
-	if first["id"] != "e1" || first["subject"] != "hello" || first["from"] == "" {
+	if first["id"] != "e2" || first["subject"] != "RE: hello" || first["from"] == "" {
 		t.Errorf("summary[0] = %#v", first)
 	}
-	if first["unread"] != false {
-		t.Errorf("e1 has $seen, unread should be false: %#v", first)
+	if first["unread"] != true {
+		t.Errorf("e2 lacks $seen, unread should be true: %#v", first)
 	}
-	if env.Data[1]["unread"] != true {
-		t.Errorf("e2 lacks $seen, unread should be true: %#v", env.Data[1])
+	if env.Data[1]["id"] != "e1" || env.Data[1]["unread"] != false {
+		t.Errorf("summary[1] = %#v", env.Data[1])
 	}
 }
 

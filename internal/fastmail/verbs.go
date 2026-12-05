@@ -35,7 +35,7 @@ type Email struct {
 	To         []EmailAddress            `json:"to"`
 	Cc         []EmailAddress            `json:"cc"`
 	Subject    string                    `json:"subject"`
-	Date       string                    `json:"date"`
+	SentAt     string                    `json:"sentAt"`
 	Preview    string                    `json:"preview"`
 	TextBody   []EmailBodyPart           `json:"textBody"`
 	BodyValues map[string]EmailBodyValue `json:"bodyValues"`
@@ -46,7 +46,7 @@ func (e *Email) unread() bool { return !e.Keywords["$seen"] }
 
 // summaryEmailProperties are the fields a search result needs.
 var summaryEmailProperties = []string{
-	"id", "threadId", "mailboxIds", "keywords", "from", "to", "subject", "date", "preview",
+	"id", "threadId", "mailboxIds", "keywords", "from", "to", "subject", "sentAt", "preview",
 }
 
 var readEmailProperties = append(append([]string{}, summaryEmailProperties...),
@@ -106,7 +106,7 @@ func (e *Email) summary() map[string]any {
 		"from":      displayAddresses(e.From),
 		"to":        displayAddresses(e.To),
 		"subject":   e.Subject,
-		"date":      e.Date,
+		"date":      e.SentAt,
 		"preview":   e.Preview,
 		"unread":    e.unread(),
 	}
@@ -149,7 +149,6 @@ func runMailSearch(rc *coscore.RunContext, _ []string) error {
 		{Name: "Email/query", Args: map[string]any{
 			"accountId": accountID,
 			"filter":    filter,
-			"sort":      []any{map[string]any{"property": "date", "isAscending": false}},
 			"limit":     limit,
 		}, ID: "c1"},
 		{Name: "Email/get", Args: map[string]any{
@@ -175,6 +174,10 @@ func runMailSearch(rc *coscore.RunContext, _ []string) error {
 			Message: "some matched emails vanished before they could be read: " + strings.Join(got.NotFound, ", ")}
 	}
 	summaries := make([]map[string]any, 0, len(got.List))
+	// Fastmail's Email/query does not implement server-side sort
+	// (RFC 8621 leaves it optional; the live server answers
+	// unsupportedSort), so newest-first is a client-side decision.
+	sort.SliceStable(got.List, func(i, j int) bool { return got.List[i].SentAt > got.List[j].SentAt })
 	for i := range got.List {
 		summaries = append(summaries, got.List[i].summary())
 	}
@@ -229,7 +232,7 @@ func runMailThread(rc *coscore.RunContext, _ []string) error {
 		return err
 	}
 	// Render oldest first: a thread reads like a conversation.
-	sort.SliceStable(emails, func(i, j int) bool { return emails[i].Date < emails[j].Date })
+	sort.SliceStable(emails, func(i, j int) bool { return emails[i].SentAt < emails[j].SentAt })
 	var b strings.Builder
 	for i := range emails {
 		if i > 0 {
@@ -327,7 +330,7 @@ func renderEmail(e *Email) string {
 	if len(e.Cc) > 0 {
 		fmt.Fprintf(&b, "Cc: %s\n", displayAddresses(e.Cc))
 	}
-	fmt.Fprintf(&b, "Date: %s\n", e.Date)
+	fmt.Fprintf(&b, "Date: %s\n", e.SentAt)
 	fmt.Fprintf(&b, "Subject: %s\n", e.Subject)
 	if e.unread() {
 		b.WriteString("Unread: yes\n")
