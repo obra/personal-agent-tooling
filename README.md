@@ -17,6 +17,7 @@ Current modules:
 |---|---|---|---|
 | obsidian-vault | `cos-obsidian-vault` | `skills/obsidian-vault`, `skills/obsidian-vault-gardening` | Obsidian vault: sync discipline, search, read, note create/update, daily notes; periodic gardening, capture integration, link/orphan/index audits |
 | gmail | `cos-gwork` | `skills/gmail` | Gmail + Google Calendar through gog, with read-only and read-write credential tiers |
+| fastmail | `cos-fastmail` | `skills/fastmail` | Live Fastmail mail over JMAP (from-scratch client), with OAuth-scoped read-only and read-write credential tiers; calendar joins when Fastmail opens JMAP calendars |
 
 ## The uniform CLI contract
 

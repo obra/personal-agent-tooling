@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "personal-agent-tooling",
-      "description": "Obsidian vault and Gmail/Google Calendar CLIs with skills, per the uniform cos CLI contract",
+      "description": "Obsidian vault, Gmail/Google Calendar, and live Fastmail mail CLIs with skills, per the uniform cos CLI contract",
       "version": "0.1.0",
       "source": "./",
       "author": {
