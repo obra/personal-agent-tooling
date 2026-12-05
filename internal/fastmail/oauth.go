@@ -28,6 +28,7 @@ const ClientID = "https://raw.githubusercontent.com/obra/personal-agent-tooling/
 const (
 	ProdAuthorizeURL = "https://api.fastmail.com/oauth/authorize"
 	ProdTokenURL     = "https://api.fastmail.com/oauth/refresh"
+	ProdRevokeURL    = "https://api.fastmail.com/oauth/revoke"
 
 	redirectPath   = "/oauth/callback"
 	authStateTTL   = 10 * time.Minute
@@ -61,21 +62,22 @@ type AuthFlow struct {
 	dir          string
 	authorizeURL string
 	tokenURL     string
+	revokeURL    string
 	clientID     string
 	http         *http.Client
 	lockAge      time.Duration
 }
 
 // NewAuthFlow builds a flow storing state and tokens under dir.
-func NewAuthFlow(dir, authorizeURL, tokenURL string) *AuthFlow {
-	return &AuthFlow{dir: dir, authorizeURL: authorizeURL, tokenURL: tokenURL,
+func NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL string) *AuthFlow {
+	return &AuthFlow{dir: dir, authorizeURL: authorizeURL, tokenURL: tokenURL, revokeURL: revokeURL,
 		clientID: ClientID, http: &http.Client{Timeout: 30 * time.Second},
 		lockAge: defaultLockAge}
 }
 
 // NewFastmailAuthFlow builds the production flow for a config directory.
 func NewFastmailAuthFlow(dir string) *AuthFlow {
-	return NewAuthFlow(dir, ProdAuthorizeURL, ProdTokenURL)
+	return NewAuthFlow(dir, ProdAuthorizeURL, ProdTokenURL, ProdRevokeURL)
 }
 
 // Dir is the flow's storage directory.
@@ -376,6 +378,27 @@ func (f *AuthFlow) lock() (func(), error) {
 func (f *AuthFlow) lockStale() bool {
 	info, err := os.Stat(f.lockPath())
 	return err != nil || time.Since(info.ModTime()) > f.lockAge
+}
+
+// Revoke invalidates a refresh token at Fastmail (RFC 7009 §2.1: the
+// token parameter plus client_id for a public client). Fastmail answers
+// 200 even for tokens it no longer knows, so failures here are network
+// problems or real endpoint changes, not stale grants.
+func (f *AuthFlow) Revoke(refreshToken string) error {
+	form := url.Values{}
+	form.Set("token", refreshToken)
+	form.Set("client_id", f.clientID)
+	resp, err := f.http.PostForm(f.revokeURL, form)
+	if err != nil {
+		return &coscore.CLIError{Code: "network", ExitCode: coscore.ExitTransient,
+			Message: "cannot reach Fastmail's revocation endpoint: " + err.Error(), Retryable: true}
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return &coscore.CLIError{Code: "api_error", ExitCode: coscore.ExitError,
+			Message: "revocation endpoint returned " + resp.Status}
+	}
+	return nil
 }
 
 // writeFileAtomic writes via a same-directory temp file and rename so a

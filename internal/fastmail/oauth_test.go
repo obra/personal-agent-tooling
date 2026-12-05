@@ -20,7 +20,7 @@ func newTestFlow(t *testing.T, tokenSrv http.Handler) (*AuthFlow, *httptest.Serv
 	t.Helper()
 	srv := httptest.NewServer(tokenSrv)
 	t.Cleanup(srv.Close)
-	return NewAuthFlow(t.TempDir(), srv.URL+"/authorize", srv.URL+"/token"), srv
+	return NewAuthFlow(t.TempDir(), srv.URL+"/authorize", srv.URL+"/token", srv.URL+"/revoke"), srv
 }
 
 func statePath(flow *AuthFlow) string  { return filepath.Join(flow.Dir(), "auth-state.json") }
@@ -229,6 +229,30 @@ func TestLoadAccessTokenReplaysCachedToken(t *testing.T) {
 	}
 	if tok != "at-live" {
 		t.Errorf("access token = %q, want at-live", tok)
+	}
+}
+
+func TestRevokePostsTokenAndClientID(t *testing.T) {
+	var gotToken, gotClient string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/revoke", func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse form: %v", err)
+		}
+		gotToken = r.PostForm.Get("token")
+		gotClient = r.PostForm.Get("client_id")
+		w.WriteHeader(http.StatusOK)
+	})
+	flow, _ := newTestFlow(t, mux)
+
+	if err := flow.Revoke("rt-doomed"); err != nil {
+		t.Fatalf("Revoke: %v", err)
+	}
+	if gotToken != "rt-doomed" {
+		t.Errorf("revoked token = %q, want rt-doomed", gotToken)
+	}
+	if gotClient != prodClientID {
+		t.Errorf("client_id = %q, want the metadata-doc URL", gotClient)
 	}
 }
 
