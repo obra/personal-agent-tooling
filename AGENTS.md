@@ -25,7 +25,9 @@ the uniform CLI contract in the README.
   lines (thin layer over ripgrep + obsidian-headless), cos-gwork ~800–1,100
   (façade over gog), cos-fastmail 1,400–2,000 (from-scratch JMAP + OAuth
   client; the design's fastmail guardrail), cos-search 380–460 (thin
-  SearXNG client). If a change would blow past a guardrail, stop and
+  SearXNG client), cos-slackline ~500–700 (façade over the slackline
+  binary — the design's 1,500–2,100 estimate assumed the reshell shape
+  Jesse ruled out). If a change would blow past a guardrail, stop and
   report before building it.
 - **Wrapped upstreams never leak through.** Exit codes and auth statuses of
   wrapped tools (gog, ob) are translated into the uniform contract; raw codes
