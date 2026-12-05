@@ -43,7 +43,7 @@ rm -rf .agents/skills
 mkdir -p .agents/skills
 cp -R skills/. .agents/skills/
 
-for tool in cos-obsidian-vault cos-gwork cos-fastmail; do
+for tool in cos-obsidian-vault cos-gwork cos-fastmail cos-search; do
     echo "building $tool -> $prefix/$tool"
     go build -o "$prefix/$tool" "./cmd/$tool"
 done
@@ -52,3 +52,4 @@ echo "done. Verify with:"
 echo "  $prefix/cos-obsidian-vault doctor"
 echo "  $prefix/cos-gwork doctor"
 echo "  $prefix/cos-fastmail doctor"
+echo "  $prefix/cos-search doctor"
