@@ -85,17 +85,15 @@ func ResolveProfile(rc *coscore.RunContext, name string) (*Profile, error) {
 }
 
 // ScopesForTier maps a profile's tier to the OAuth scopes its grant
-// requests. Fastmail's live authorization server (per its RFC 8414
-// metadata) accepts the mailmaint mail scope — one scope covering all of
-// mail, including send — plus offline_access for refresh tokens; it does
-// not accept JMAP-URN scopes and offers no separate submission scope. So
-// both tiers request the same grant and the tier gates POLICY in the CLI:
-// a read-only profile refuses every mutating method client-side, honestly
-// labeled as policy rather than server enforcement.
+// requests. Fastmail's live authorization server accepts exactly one mail
+// scope — urn:ietf:params:oauth:scope:mail, the mailmaint scope, one scope
+// covering all of mail including send. It REJECTS offline_access as client
+// metadata (their RFC 8414 metadata advertises it anyway — the AS is the
+// truth, the metadata page is not). So both tiers request the same grant
+// and the tier gates POLICY in the CLI: a read-only profile refuses every
+// mutating method client-side, honestly labeled as policy rather than
+// server enforcement.
 func ScopesForTier(tier string) []string {
 	_ = tier
-	return []string{
-		"urn:ietf:params:oauth:scope:mail",
-		"urn:ietf:params:oauth:scope:offline_access",
-	}
+	return []string{"urn:ietf:params:oauth:scope:mail"}
 }

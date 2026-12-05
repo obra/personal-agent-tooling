@@ -18,11 +18,22 @@ import (
 	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
-// ClientID is this kit's OAuth client identifier: the URL of the committed
-// client-id metadata document (draft-ietf-oauth-client-id-metadata-document-02).
-// Fastmail's authorization server fetches the document at consent time, so
-// no manual client registration exists or is needed.
-const ClientID = "https://raw.githubusercontent.com/obra/personal-agent-tooling/main/oauth/client-metadata.json"
+// ClientID is the OAuth client identifier. Fastmail's live AS accepts open
+// dynamic registration (RFC 7591, registration_endpoint in its RFC 8414
+// metadata), so this is a REGISTERED client — oauth/registered-client.json
+// holds the full registration response; no client secret exists (public
+// client, token_endpoint_auth_method none). The committed client-id
+// metadata document (oauth/client-metadata.json) documents the client and
+// remains a config-selectable alternative: set "client_id" in the
+// cos-fastmail config to its raw URL to use the fetch-at-consent path
+// instead. Fastmail rejected urn:ietf:params:oauth:scope:offline_access
+// as invalid client metadata (2026-12-05), so the grant requests only
+// urn:ietf:params:oauth:scope:mail.
+const ClientID = "f3f641ac"
+
+// MetadataDocClientID is the client-id metadata document URL (the
+// fetch-at-consent alternative to the registered client).
+const MetadataDocClientID = "https://raw.githubusercontent.com/obra/personal-agent-tooling/main/oauth/client-metadata.json"
 
 // Fastmail's OAuth endpoints. The token endpoint is literally /oauth/refresh.
 const (
@@ -73,6 +84,13 @@ func NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL string) *AuthFlow {
 	return &AuthFlow{dir: dir, authorizeURL: authorizeURL, tokenURL: tokenURL, revokeURL: revokeURL,
 		clientID: ClientID, http: &http.Client{Timeout: 30 * time.Second},
 		lockAge: defaultLockAge}
+}
+
+// WithClientID overrides the OAuth client (the registered client is the
+// default; the config layer selects the metadata-document path with this).
+func (f *AuthFlow) WithClientID(id string) *AuthFlow {
+	f.clientID = id
+	return f
 }
 
 // NewFastmailAuthFlow builds the production flow for a config directory.

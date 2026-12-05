@@ -218,12 +218,13 @@ func TestAuthLoginStep1EmitsConsentURL(t *testing.T) {
 	if !strings.Contains(env.Data.AuthURL, "authorize?") {
 		t.Errorf("auth_url = %q", env.Data.AuthURL)
 	}
-	// The grant requests Fastmail's live mailmaint scopes (RFC 8414 metadata).
+	// The grant requests Fastmail's live mailmaint scope (RFC 8414 metadata);
+	// the AS rejects offline_access as client metadata, so it is not requested.
 	if !strings.Contains(env.Data.AuthURL, "urn%3Aietf%3Aparams%3Aoauth%3Ascope%3Amail") {
 		t.Errorf("auth_url must request the mailmaint mail scope: %q", env.Data.AuthURL)
 	}
-	if !strings.Contains(env.Data.AuthURL, "offline_access") {
-		t.Errorf("auth_url must request offline_access for refresh tokens: %q", env.Data.AuthURL)
+	if strings.Contains(env.Data.AuthURL, "offline_access") {
+		t.Errorf("auth_url must not request offline_access (the AS rejects it): %q", env.Data.AuthURL)
 	}
 }
 

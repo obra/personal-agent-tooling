@@ -1,0 +1,1 @@
+{"scope":"urn:ietf:params:oauth:scope:mail","response_types":["code"],"grant_types":["authorization_code","refresh_token"],"software_id":"personal-agent-tooling cos-fastmail","client_id":"f3f641ac","client_id_issued_at":1796445935,"client_name":"personal-agent-tooling cos-fastmail","redirect_uris":["http://localhost/oauth/callback"],"token_endpoint_auth_method":"none"}

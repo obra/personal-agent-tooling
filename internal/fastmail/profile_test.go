@@ -103,8 +103,8 @@ func TestGrantScopesUseFastmailsLiveASScopes(t *testing.T) {
 	// and offers no separate submission scope, so both tiers request the
 	// same grant — the tier gates policy in the CLI, not the server.
 	for _, scopes := range [][]string{ro, rw} {
-		if len(scopes) != 2 || scopes[0] != "urn:ietf:params:oauth:scope:mail" || scopes[1] != "urn:ietf:params:oauth:scope:offline_access" {
-			t.Errorf("grant scopes = %v, want mailmaint mail + offline_access", scopes)
+		if len(scopes) != 1 || scopes[0] != "urn:ietf:params:oauth:scope:mail" {
+			t.Errorf("grant scopes = %v, want exactly the mailmaint mail scope", scopes)
 		}
 	}
 }

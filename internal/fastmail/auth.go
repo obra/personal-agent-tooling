@@ -8,14 +8,18 @@ import (
 	"github.com/obra/personal-agent-tooling/internal/coscore"
 )
 
-// flowFor builds the OAuth flow for this machine's config layer. Endpoint
-// keys exist so tests can point the flow at a local server; production
-// leaves them unset and the Fastmail constants apply.
+// flowFor builds the OAuth flow for this machine's config layer. The
+// client_id defaults to the kit's registered Fastmail client; setting
+// "client_id" in the config switches to the fetch-at-consent metadata
+// document path (or any other client). Endpoint keys exist so tests can
+// point the flow at a local server; production leaves them unset and the
+// Fastmail constants apply.
 func flowFor(rc *coscore.RunContext) *AuthFlow {
 	dir := filepath.Join(coscore.ConfigDir(), "cos-fastmail")
 	authorizeURL := ProdAuthorizeURL
 	tokenURL := ProdTokenURL
 	revokeURL := ProdRevokeURL
+	clientID := ClientID
 	if rc != nil && rc.Config != nil {
 		if v := rc.Config.GetString("authorize_url"); v != "" {
 			authorizeURL = v
@@ -26,8 +30,11 @@ func flowFor(rc *coscore.RunContext) *AuthFlow {
 		if v := rc.Config.GetString("revoke_url"); v != "" {
 			revokeURL = v
 		}
+		if v := rc.Config.GetString("client_id"); v != "" {
+			clientID = v
+		}
 	}
-	return NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL)
+	return NewAuthFlow(dir, authorizeURL, tokenURL, revokeURL).WithClientID(clientID)
 }
 
 // serverFor is the JMAP session host; tests override it with "server".

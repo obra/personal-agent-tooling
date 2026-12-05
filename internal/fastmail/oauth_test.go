@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const prodClientID = "https://raw.githubusercontent.com/obra/personal-agent-tooling/main/oauth/client-metadata.json"
+const prodClientID = "f3f641ac"
 
 func newTestFlow(t *testing.T, tokenSrv http.Handler) (*AuthFlow, *httptest.Server) {
 	t.Helper()

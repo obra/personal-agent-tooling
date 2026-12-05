@@ -39,9 +39,10 @@ split.
   and pastes the dead 127.0.0.1 callback URL back; state lives 10 minutes):
   `cos-fastmail auth login --remote --step 1`
   `cos-fastmail auth login --remote --step 2 --auth-url '<pasted URL>'`
-  (the grant requests the mailmaint mail scope + offline_access for
-  refresh tokens, the scopes Fastmail's live authorization server
-  actually accepts)
+  (the grant requests the mailmaint mail scope — the one mail scope
+  Fastmail's live authorization server accepts; the client is the kit's
+  registered client by default, and the published client-id metadata
+  document remains a config-selectable alternative)
 - Grant storage: ~/.config/cos/cos-fastmail/token.json (mode 600, never
   printed). Refresh tokens rotate single-use; refreshes serialize under a
   lockfile in the same directory.

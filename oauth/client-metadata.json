@@ -3,5 +3,5 @@
   "client_name": "personal-agent-tooling cos-fastmail",
   "redirect_uris": ["http://localhost/oauth/callback"],
   "token_endpoint_auth_method": "none",
-  "scope": "urn:ietf:params:oauth:scope:mail urn:ietf:params:oauth:scope:offline_access"
+  "scope": "urn:ietf:params:oauth:scope:mail"
 }
