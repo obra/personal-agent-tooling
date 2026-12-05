@@ -14,6 +14,19 @@ func NewTool() *coscore.Tool {
 	}
 	tool.GlobalFlags = []coscore.FlagSpec{{Name: "--profile", TakesValue: true}}
 
+	mail := &coscore.Resource{Name: "mail", About: "Fastmail mail"}
+	mail.Verbs = []*coscore.Verb{
+		{Name: "search", Class: coscore.MachineVerb, About: "search mail (words, from:, to:, subject:, after:, before:)", MinArgs: 1,
+			Flags: []coscore.FlagSpec{{Name: "--max", TakesValue: true}},
+			Run:   runMailSearch},
+		{Name: "read", Class: coscore.ReadingVerb, About: "read one message", MinArgs: 1, MaxArgs: 1,
+			Run: runMailRead},
+		{Name: "thread", Class: coscore.ReadingVerb, About: "read a whole thread", MinArgs: 1, MaxArgs: 1,
+			Run: runMailThread},
+		{Name: "mailboxes", Class: coscore.MachineVerb, About: "list mailboxes with roles",
+			Run: runMailMailboxes},
+	}
+
 	auth := &coscore.Resource{Name: "auth", About: "Fastmail OAuth credentials"}
 	auth.Verbs = []*coscore.Verb{
 		{Name: "status", Class: coscore.MachineVerb, About: "report the profile's credential health",
@@ -27,6 +40,7 @@ func NewTool() *coscore.Tool {
 			Run: runAuthLogout},
 	}
 
+	tool.Resources = []*coscore.Resource{mail}
 	tool.Auth = auth
 	tool.Doctor = runDoctor
 	return tool

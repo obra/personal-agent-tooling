@@ -32,7 +32,7 @@ const (
 
 	redirectPath   = "/oauth/callback"
 	authStateTTL   = 10 * time.Minute
-	accessSkew     = time.Minute  // treat access tokens as expiring a minute early
+	accessSkew     = time.Minute // treat access tokens as expiring a minute early
 	defaultLockAge = 30 * time.Second
 )
 
@@ -83,7 +83,7 @@ func NewFastmailAuthFlow(dir string) *AuthFlow {
 // Dir is the flow's storage directory.
 func (f *AuthFlow) Dir() string { return f.dir }
 
-func (f *AuthFlow) statePath() string  { return filepath.Join(f.dir, "auth-state.json") }
+func (f *AuthFlow) statePath() string { return filepath.Join(f.dir, "auth-state.json") }
 func (f *AuthFlow) tokenPath() string { return filepath.Join(f.dir, "token.json") }
 func (f *AuthFlow) lockPath() string  { return filepath.Join(f.dir, "token.lock") }
 

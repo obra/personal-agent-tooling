@@ -126,8 +126,8 @@ func (c *Client) apiURL(sess *Session) string {
 }
 
 type batchRequest struct {
-	Using       []string  `json:"using"`
-	MethodCalls [][]any   `json:"methodCalls"`
+	Using       []string `json:"using"`
+	MethodCalls [][]any  `json:"methodCalls"`
 }
 
 // Request posts one JMAP batch and parses the methodResponses. A batch

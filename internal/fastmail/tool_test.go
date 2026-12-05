@@ -2,6 +2,7 @@ package fastmail
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -27,10 +28,30 @@ func newTestServer(t *testing.T) (*httptest.Server, *serverRecorder) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(sessionFixture))
 	})
-	mux.HandleFunc("/jmap/api/", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/jmap/api/", func(w http.ResponseWriter, r *http.Request) {
 		rec.apiCalls++
+		var doc struct {
+			Using       []string `json:"using"`
+			MethodCalls [][]any  `json:"methodCalls"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Errorf("api request is not a JMAP batch: %v", err)
+		}
+		responses := [][]any{}
+		for _, mc := range doc.MethodCalls {
+			name, _ := mc[0].(string)
+			id, _ := mc[2].(string)
+			args, _ := mc[1].(map[string]any)
+			rec.calls = append(rec.calls, map[string]any{"name": name, "args": args, "id": id})
+			if rec.apiHandler != nil {
+				if out := rec.apiHandler(map[string]any{"name": name, "args": args, "id": id}); out != nil {
+					responses = append(responses, []any{name, out, id})
+				}
+			}
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"methodResponses": []}`))
+		_ = json.NewEncoder(w).Encode(map[string]any{"methodResponses": responses})
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, _ *http.Request) {
 		rec.tokenCalls++
@@ -51,6 +72,18 @@ func newTestServer(t *testing.T) (*httptest.Server, *serverRecorder) {
 type serverRecorder struct {
 	sessionCalls, apiCalls, tokenCalls, revokeCalls int
 	revokedToken                                    string
+	apiHandler                                      func(call map[string]any) any
+	calls                                           []map[string]any
+}
+
+// findCall returns the first recorded methodCall with this name.
+func (rec *serverRecorder) findCall(name string) map[string]any {
+	for _, c := range rec.calls {
+		if c["name"] == name {
+			return c
+		}
+	}
+	return nil
 }
 
 const cliProfiles = `{
@@ -103,11 +136,11 @@ func TestAuthStatusReportsProfileTierAndSession(t *testing.T) {
 	var env struct {
 		OK   bool `json:"ok"`
 		Data struct {
-			Profile   string `json:"profile"`
-			Account   string `json:"account"`
-			Tier      string `json:"tier"`
-			Username  string `json:"username"`
-			Authorized bool  `json:"authorized"`
+			Profile    string `json:"profile"`
+			Account    string `json:"account"`
+			Tier       string `json:"tier"`
+			Username   string `json:"username"`
+			Authorized bool   `json:"authorized"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(stdout), &env); err != nil {
@@ -144,7 +177,9 @@ func TestAuthStatusFailsTruthfullyWithoutGrant(t *testing.T) {
 	}
 	var env struct {
 		OK    bool `json:"ok"`
-		Error struct{ Code string `json:"code"` } `json:"error"`
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
 	}
 	if err := json.Unmarshal([]byte(out.String()), &env); err != nil {
 		t.Fatalf("stdout = %q: %v", out.String(), err)

@@ -23,8 +23,8 @@ func newTestFlow(t *testing.T, tokenSrv http.Handler) (*AuthFlow, *httptest.Serv
 	return NewAuthFlow(t.TempDir(), srv.URL+"/authorize", srv.URL+"/token", srv.URL+"/revoke"), srv
 }
 
-func statePath(flow *AuthFlow) string  { return filepath.Join(flow.Dir(), "auth-state.json") }
-func tokenPath(flow *AuthFlow) string  { return filepath.Join(flow.Dir(), "token.json") }
+func statePath(flow *AuthFlow) string { return filepath.Join(flow.Dir(), "auth-state.json") }
+func tokenPath(flow *AuthFlow) string { return filepath.Join(flow.Dir(), "token.json") }
 func readJSON(t *testing.T, p string) map[string]any {
 	t.Helper()
 	raw, err := os.ReadFile(p)
