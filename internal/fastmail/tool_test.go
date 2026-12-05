@@ -98,14 +98,14 @@ const cliProfiles = `{
 
 // setupCLIConfig installs a config dir (profiles + a live cached access
 // token) pointing at the test server and returns the cos-fastmail dir.
-func setupCLIConfig(t *testing.T, srv *httptest.Server) string {
+func setupCLIConfig(t *testing.T, srv *httptest.Server, profilesDoc string) string {
 	t.Helper()
 	t.Setenv("COS_CONFIG_DIR", t.TempDir())
 	dir := coscore.ConfigDir() + "/cos-fastmail"
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	doc := strings.Replace(cliProfiles, "%s", srv.URL, 1)
+	doc := strings.Replace(profilesDoc, "%s", srv.URL, 1)
 	doc = strings.Replace(doc, "%s", srv.URL+"/token", 1)
 	doc = strings.Replace(doc, "%s", srv.URL+"/revoke", 1)
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(doc), 0o644); err != nil {
@@ -117,9 +117,20 @@ func setupCLIConfig(t *testing.T, srv *httptest.Server) string {
 
 func runCLI(t *testing.T, srv *httptest.Server, args ...string) (stdout, stderr string, exit int) {
 	t.Helper()
-	setupCLIConfig(t, srv)
+	setupCLIConfig(t, srv, cliProfiles)
 	var out, errb strings.Builder
 	exit = NewTool().Run(&coscore.RunIO{Stdout: &out, Stderr: &errb}, args...)
+	return out.String(), errb.String(), exit
+}
+
+// runCLIWithProfile runs the CLI against a chosen config document with an
+// explicit --profile.
+func runCLIWithProfile(t *testing.T, srv *httptest.Server, profilesDoc, profile string, args ...string) (stdout, stderr string, exit int) {
+	t.Helper()
+	setupCLIConfig(t, srv, profilesDoc)
+	full := append([]string{"--profile", profile}, args...)
+	var out, errb strings.Builder
+	exit = NewTool().Run(&coscore.RunIO{Stdout: &out, Stderr: &errb}, full...)
 	return out.String(), errb.String(), exit
 }
 
@@ -230,7 +241,7 @@ func TestAuthLogoutRevokesAndClearsTheGrant(t *testing.T) {
 
 func TestDoctorReportsFullHealth(t *testing.T) {
 	srv, _ := newTestServer(t)
-	dir := setupCLIConfig(t, srv)
+	dir := setupCLIConfig(t, srv, cliProfiles)
 	if err := os.WriteFile(filepath.Join(dir, "LOCAL.md"), []byte("# local facts\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

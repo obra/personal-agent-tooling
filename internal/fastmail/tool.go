@@ -25,6 +25,19 @@ func NewTool() *coscore.Tool {
 			Run: runMailThread},
 		{Name: "mailboxes", Class: coscore.MachineVerb, About: "list mailboxes with roles",
 			Run: runMailMailboxes},
+		{Name: "mark-read", Class: coscore.MachineVerb, About: "mark messages read (--yes or --dry-run)", MinArgs: 1,
+			Mutating: true, Run: runMarkRead},
+		{Name: "archive", Class: coscore.MachineVerb, About: "move messages to the archive mailbox (--yes or --dry-run)", MinArgs: 1,
+			Mutating: true, Run: runArchive},
+		{Name: "trash", Class: coscore.MachineVerb, About: "move messages to trash (--yes or --dry-run)", MinArgs: 1,
+			Mutating: true, Run: runTrash},
+		{Name: "send", Class: coscore.MachineVerb, About: "send mail (--yes or --dry-run)",
+			Mutating: true,
+			Flags: []coscore.FlagSpec{
+				{Name: "--to", TakesValue: true}, {Name: "--cc", TakesValue: true}, {Name: "--subject", TakesValue: true},
+				{Name: "--body", TakesValue: true}, {Name: "--stdin"},
+			},
+			Run: runSend},
 	}
 
 	auth := &coscore.Resource{Name: "auth", About: "Fastmail OAuth credentials"}
