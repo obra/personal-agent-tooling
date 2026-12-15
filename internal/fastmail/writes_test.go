@@ -82,18 +82,25 @@ func TestMarkReadPatchesSeenKeyword(t *testing.T) {
 	}
 }
 
-func TestArchiveResolvesRoleAndMoves(t *testing.T) {
+func TestArchivePreservesYearMailboxAndDropsInboxAndTrash(t *testing.T) {
 	srv, rec := newTestServer(t)
 	rec.apiHandler = func(call map[string]any) any {
 		switch call["name"] {
 		case "Email/get":
 			return map[string]any{"accountId": "u123",
-				"list": []any{jsonRaw(emailE2)}, "notFound": []string{}}
+				"list": []any{map[string]any{
+					"id": "e2",
+					"mailboxIds": map[string]any{
+						"mb-in": true, "mb-y2026": true, "mb-sent": true, "mb-tr": true,
+					},
+				}}, "notFound": []string{}}
 		case "Mailbox/get":
 			return map[string]any{"accountId": "u123", "list": []any{
 				map[string]any{"id": "mb-in", "name": "Inbox", "role": "inbox"},
 				map[string]any{"id": "mb-ar", "name": "Archive", "role": "archive"},
 				map[string]any{"id": "mb-tr", "name": "Trash", "role": "trash"},
+				map[string]any{"id": "mb-sent", "name": "Sent", "role": "sent"},
+				map[string]any{"id": "mb-y2026", "name": "2026", "role": ""},
 			}}
 		case "Email/set":
 			return map[string]any{"oldState": "s1", "newState": "s2",
@@ -113,8 +120,16 @@ func TestArchiveResolvesRoleAndMoves(t *testing.T) {
 	if boxes["mb-ar"] != true {
 		t.Errorf("archive must add the archive mailbox: %#v", patch)
 	}
-	if len(boxes) != 1 {
-		t.Errorf("archive must replace mailboxIds with only the archive mailbox: %#v", boxes)
+	if boxes["mb-y2026"] != true {
+		t.Errorf("archive must preserve the year mailbox: %#v", boxes)
+	}
+	if boxes["mb-sent"] != true {
+		t.Errorf("archive must preserve other non-inbox mailboxes: %#v", boxes)
+	}
+	for _, dropped := range []string{"mb-in", "mb-tr"} {
+		if boxes[dropped] != nil {
+			t.Errorf("archive must remove %s: %#v", dropped, boxes)
+		}
 	}
 }
 

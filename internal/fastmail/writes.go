@@ -125,9 +125,25 @@ func moveVerb(role string) func(rc *coscore.RunContext, _ []string) error {
 			return &coscore.CLIError{Code: "not_found", ExitCode: coscore.ExitError,
 				Message: "this account has no mailbox with role " + role}
 		}
+		remove := map[string]bool{}
+		if role == "archive" {
+			for _, r := range []string{"inbox", "trash", "junk"} {
+				if id, ok := mailboxByRole(mailboxes, r); ok {
+					remove[id] = true
+				}
+			}
+		}
 		update := map[string]any{}
 		for i := range emails {
-			update[emails[i].ID] = map[string]any{"mailboxIds": map[string]any{target: true}}
+			boxes := map[string]any{target: true}
+			if role == "archive" {
+				for id, member := range emails[i].MailboxIDs {
+					if member && !remove[id] {
+						boxes[id] = true
+					}
+				}
+			}
+			update[emails[i].ID] = map[string]any{"mailboxIds": boxes}
 		}
 		if rc.DryRun {
 			return rc.EmitEnvelope(map[string]any{"would_update": update}, nil)

@@ -54,6 +54,7 @@ split.
 
 - Archive mailbox: the archive-role mailbox (use `mail archive`, not
   folder names)
+- Year mailboxes: <e.g. "2026 = ID; archive must preserve the year mailbox">
 - Mailboxes worth knowing: <see `mail mailboxes` — inbox leads the list>
 - Trash posture: <e.g. "prefer archive; trash only on explicit approval">
 
